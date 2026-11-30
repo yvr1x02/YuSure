@@ -5,13 +5,15 @@ import { pathToFileURL } from "node:url";
 
 import pg from "pg";
 
+import { withVerifiedTls } from "./connection-string.mjs";
+
 const MIGRATIONS = new URL("../migrations/", import.meta.url);
 // Any fixed number: two runners at once wait for each other instead of applying a file twice.
 const LOCK_ID = 727_001;
 
 /** @param {string} connectionString a direct (unpooled) connection: the session lock needs it. */
 export async function migrate(connectionString, { log = console.log } = {}) {
-  const client = new pg.Client({ connectionString });
+  const client = new pg.Client({ connectionString: withVerifiedTls(connectionString) });
   await client.connect();
   try {
     await client.query("select pg_advisory_lock($1)", [LOCK_ID]);
