@@ -3,6 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { CATALOG_VERSION } from "@/lib/checks/catalog";
+import { evaluatePageSpeed, type PageSpeedResponse } from "@/lib/checks/pagespeed";
+import labOnly from "@/lib/checks/pagespeed-fixtures/anime-tracker-lab.json";
+import pageField from "@/lib/checks/pagespeed-fixtures/w3-org-field.json";
+import originField from "@/lib/checks/pagespeed-fixtures/wai-demo-origin-field.json";
 import type { ScanReport as Report } from "@/lib/checks/scan";
 import { scoresOf } from "@/lib/checks/score";
 
@@ -175,5 +179,73 @@ describe("ScanReport", () => {
   it("keeps technical details in a native disclosure", () => {
     expect(html.match(/<details/g)).toHaveLength(4);
     expect(text).toContain("http://esempio.it/menu → 200");
+  });
+});
+
+describe("ScanReport with PageSpeed (M5)", () => {
+  const ownAccessibility: Report["results"] = [
+    { id: "imageAlt", outcome: "ok", found: [] },
+    { id: "formLabels", outcome: "problem", found: [] },
+    { id: "accessibleNames", outcome: "ok", found: [] },
+  ];
+  const firstPhase: Report = { ...report, results: [...report.results, ...ownAccessibility] };
+  const complete = (response: PageSpeedResponse) => {
+    const { results, summary } = evaluatePageSpeed(response);
+    const all = [...firstPhase.results, ...results];
+    const props = { report: { ...firstPhase, results: all }, scores: scoresOf(all, summary), pagespeed: summary };
+    const markup = renderToStaticMarkup(createElement(ScanReport, props));
+    return { markup, text: markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ") };
+  };
+
+  it("while PageSpeed has not answered: a waiting message, no total", () => {
+    const markup = renderToStaticMarkup(createElement(ScanReport, { report: firstPhase, scores: scoresOf(firstPhase.results), pending: true }));
+    const pendingText = markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(markup).toContain('role="status"');
+    expect(pendingText).toContain("Google sta misurando la pagina");
+    expect(pendingText).toContain("Google sta ancora controllando la pagina: il punteggio può cambiare.");
+    expect(pendingText).not.toContain("Punteggio complessivo");
+    // Performance sits between Sicurezza and Accessibilità.
+    expect(pendingText.indexOf("Sicurezza")).toBeLessThan(pendingText.indexOf("Performance"));
+    expect(pendingText.indexOf("Performance")).toBeLessThan(pendingText.indexOf("Accessibilità"));
+  });
+
+  it("once complete: performance from Lighthouse, real users' note, total and the accessibility mean", () => {
+    const { text } = complete(originField);
+    expect(text).toContain("Il punteggio è quello di Lighthouse");
+    expect(text).toContain("Tempi da dati di utenti reali di tutto il sito, non di questa pagina");
+    expect(text).toContain("Punteggio complessivo");
+    // Lighthouse 50, HTML checks 65 (form labels lost 35).
+    expect(text).toContain("Il punteggio è la media fra quello di Lighthouse (50) e quello dei controlli di YuSure sull'HTML (65).");
+    expect(text).toContain("Alcuni testi si distinguono poco dallo sfondo");
+  });
+
+  it("says at the top when the page is the site's error page", () => {
+    const markup = renderToStaticMarkup(createElement(ScanReport, { report: { ...firstPhase, errorStatus: 404 }, scores: scoresOf(firstPhase.results) }));
+    expect(markup.replace(/&#x27;/g, "'")).toContain(
+      "Questa pagina risponde con errore 404: stai analizzando la pagina di errore del sito, non un contenuto. Controlla l'indirizzo.",
+    );
+    expect(complete(pageField).text).not.toContain("risponde con errore");
+  });
+
+  it("fills placeholders in explanations too", () => {
+    expect(complete(pageField).text).toContain("Dopo un tocco o un clic, chi visita vede la reazione entro 101 ms.");
+    const { text } = complete(labOnly);
+    expect(text).toContain("Nel test di Google la pagina è rimasta occupata per 5 ms in tutto");
+    expect(text).not.toMatch(/\{\w+\}/);
+  });
+
+  it("without real users' data says the times are from Google's simulated phone", () => {
+    const { text } = complete(labOnly);
+    expect(text).toContain("Tempi misurati da Google su un telefono simulato");
+    expect(text).toContain("Il sito ha troppo poco traffico per avere dati di utenti reali");
+    expect(text).toContain("Il sito manda codice pensato per browser vecchi");
+  });
+
+  it("gives every opportunity its own anchor, and Lighthouse's title when the catalog has no text", () => {
+    const { markup, text } = complete(pageField);
+    const ids = [...markup.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(expect.arrayContaining(["check-opportunity-cache-insight", "check-opportunity-unminified-css"]));
+    expect(text).toContain("Minimizza CSS");
   });
 });

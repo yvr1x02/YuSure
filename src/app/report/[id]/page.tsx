@@ -4,9 +4,11 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { CopyLinkButton } from "@/components/copy-link-button";
+import { RefreshWhilePending } from "@/components/refresh-while-pending";
 import { RescanForm } from "@/components/rescan-form";
 import { ScanReport } from "@/components/scan-report";
 import { fillText, REPORT_TEXTS } from "@/lib/checks/catalog";
+import { reportView } from "@/lib/report-view";
 import { findScan } from "@/lib/scans";
 
 // Reports are shared by link, never indexed (decided in M3); next.config.ts also sends X-Robots-Tag.
@@ -15,7 +17,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const CACHE_HOURS = 24;
+// "Rifai la scansione" runs the scan action here too (ADR-0003): a literal, as Next.js requires; = SCAN_MAX_DURATION_S.
+export const maxDuration = 120;
 
 const dateFormat = new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Rome" });
 
@@ -31,7 +34,7 @@ export default function ReportPage({ params }: PageProps<"/report/[id]">) {
 }
 
 async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
-  const { saved, rescanFrom } = await loadReport((await params).id);
+  const { saved, pendingUntil, rescanFrom } = await loadReport((await params).id);
   const actions = (
     <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
       <CopyLinkButton />
@@ -42,14 +45,25 @@ async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
       )}
     </div>
   );
-  return <ScanReport report={saved.report} scores={saved.scores} catalogVersion={saved.catalogVersion} actions={actions} />;
+  return (
+    <>
+      <ScanReport
+        report={saved.report}
+        scores={saved.scores}
+        catalogVersion={saved.catalogVersion}
+        pagespeed={saved.pagespeed}
+        pending={pendingUntil !== undefined}
+        actions={actions}
+      />
+      {pendingUntil && <RefreshWhilePending until={pendingUntil.toISOString()} />}
+    </>
+  );
 }
 
-/** The report, and when it can be scanned again if the 24-hour cache still holds it (ADR-0003). */
+/** The report as it stands now: waiting for PageSpeed, interrupted or complete (ADR-0003). */
 async function loadReport(id: string) {
   await connection();
   const saved = await findScan(id);
   if (!saved) notFound();
-  const from = new Date(new Date(saved.report.scannedAt).getTime() + CACHE_HOURS * 3_600_000);
-  return { saved, rescanFrom: Date.now() < from.getTime() ? from : undefined };
+  return reportView(saved, Date.now());
 }

@@ -2,8 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SafeRequestError, type CertificateInfo, type SafeRequestOptions, type SafeResponse } from "@/lib/safe-request";
 
-import { CHECKS } from "./catalog";
+import { CHECKS, type CheckDefinition } from "./catalog";
 import { runScan, type ScanIO } from "./scan";
+
+// The checks of the first phase: those read from Lighthouse arrive later, from PageSpeed (M5).
+const OWN_CHECK_IDS = (Object.entries(CHECKS) as [string, CheckDefinition][]).filter(([, c]) => !c.lighthouse).map(([id]) => id);
 
 // Fake network: every answer is made up here, nothing leaves the process.
 
@@ -56,10 +59,10 @@ describe("runScan", () => {
     expect(io.safeRequest).toHaveBeenCalledWith(new URL("http://esempio.it/menu"), expect.objectContaining({ followRedirects: false }));
   });
 
-  it("returns one result per check, in catalog order", async () => {
+  it("returns one result per own check, in catalog order", async () => {
     const outcome = await runScan(new URL("https://esempio.it/"), healthySite(), { now });
     if (!outcome.ok) throw new Error("expected a report");
-    expect(outcome.report.results.map((r) => r.id)).toEqual(Object.keys(CHECKS));
+    expect(outcome.report.results.map((r) => r.id)).toEqual(OWN_CHECK_IDS);
     expect(outcome.report.results.slice(0, 4).every((r) => r.outcome === "ok")).toBe(true);
   });
 
@@ -120,7 +123,7 @@ describe("page checks: which version is read (SPEC, regole comuni)", () => {
   type Answer = SafeResponse | SafeRequestError;
   // robots.txt and the sitemap are requests of their own, not checks on the page.
   const NOT_PAGE = ["robotsTxt", "sitemap"];
-  const PAGE_CHECK_IDS = Object.keys(CHECKS).slice(4).filter((id) => !NOT_PAGE.includes(id));
+  const PAGE_CHECK_IDS = OWN_CHECK_IDS.slice(4).filter((id) => !NOT_PAGE.includes(id));
 
   // The Server header tells which response the page checks read.
   const page = (url: string, server: string, status = 200, redirects: string[] = []): SafeResponse => ({
@@ -158,6 +161,7 @@ describe("page checks: which version is read (SPEC, regole comuni)", () => {
   it("1. reads https when it answers, without a note", async () => {
     const { report, byId } = await scan(site(httpsPage, { "http://esempio.it/": toHttps }));
     expect(report.readOverHttp).toBeUndefined();
+    expect(report.errorStatus).toBeUndefined();
     expect(byId.exposedVersions.found[0]).toBe("Server: via-https");
     expect(byId.hsts.outcome).toBe("warning");
   });
@@ -234,6 +238,13 @@ describe("page checks: which version is read (SPEC, regole comuni)", () => {
     expect(report.readOverHttp).toBeUndefined();
     expect(byId.https.found[0]).toContain("(500)");
     expect(byId.exposedVersions.found[0]).toBe("Server: via-https-500");
+    // The report says so at the top (decided in M5).
+    expect(report.errorStatus).toBe(500);
+  });
+
+  it("11b. marks a 4xx page as an error page too", async () => {
+    const { report } = await scan(site(page("https://esempio.it/", "via-https-404", 404), { "http://esempio.it/": toHttps }));
+    expect(report.errorStatus).toBe(404);
   });
 
   it("12. reads https when the address was typed with http://", async () => {

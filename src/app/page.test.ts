@@ -2,7 +2,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import Home from "./page";
+import { SCAN_MAX_DURATION_S } from "@/lib/scans";
+
+import Home, { maxDuration } from "./page";
+import { maxDuration as reportMaxDuration } from "./report/[id]/page";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -21,5 +24,12 @@ describe("Home", () => {
     const html = renderToStaticMarkup(createElement(Home));
     expect(html).toContain("<form");
     expect(html).not.toContain("in costruzione");
+  });
+});
+
+describe("maxDuration", () => {
+  it("is the longest a scan can last, on both pages that run the scan action", () => {
+    expect(maxDuration).toBe(SCAN_MAX_DURATION_S);
+    expect(reportMaxDuration).toBe(SCAN_MAX_DURATION_S);
   });
 });

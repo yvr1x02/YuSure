@@ -17,15 +17,19 @@ describe("check catalog", () => {
     for (const t of texts) expect(`${t!.headline} ${t!.explanation}`).not.toMatch(/Consigliato/i);
   });
 
+  // Checks read from Lighthouse lose no points: the section takes Lighthouse's score (M5).
   it.each(["security", "seo", "accessibility"] as const)("%s weights add up to 100", (section) => {
-    const weights = (Object.values(CHECKS) as CheckDefinition[]).filter((c) => c.section === section).map((c) => c.weight);
+    const weights = (Object.values(CHECKS) as CheckDefinition[])
+      .filter((c) => c.section === section && !c.lighthouse)
+      .map((c) => c.weight);
     expect(weights.reduce((a, b) => a + b, 0)).toBe(100);
   });
 
   it.each(Object.entries(CHECKS) as [string, CheckDefinition][])(
     "%s has texts for passing and for its default severity",
-    (_id, check) => {
-      expect(check.texts.ok?.headline && check.texts.ok.explanation).toBeTruthy();
+    (id, check) => {
+      // An opportunity is listed only when there is something to improve: it has no passing text.
+      if (id !== "opportunity") expect(check.texts.ok?.headline && check.texts.ok.explanation).toBeTruthy();
       // The failing outcome has its own texts, or one per cause (variants).
       const failing = [check.texts[check.severity], ...Object.values(check.variants ?? {})].filter(Boolean);
       expect(failing.length).toBeGreaterThan(0);

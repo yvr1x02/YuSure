@@ -3,10 +3,12 @@
 import { ipAddress } from "@vercel/functions";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { ERROR_MESSAGES } from "@/lib/checks/catalog";
 import { runScan } from "@/lib/checks/scan";
 import { hashIp, reserveScan } from "@/lib/limits";
+import { completeWithPageSpeed } from "@/lib/pagespeed";
 import { inspectCertificate, normalizeAddress, safeRequest, SafeRequestError } from "@/lib/safe-request";
 import { isScanEnabled } from "@/lib/scan-enabled";
 import { findRecentScanId, saveScan } from "@/lib/scans";
@@ -63,7 +65,10 @@ async function reuseOrScan(url: URL, ipHash: string) {
 
   const outcome = await runScan(url, { safeRequest, inspectCertificate });
   if (!outcome.ok) return outcome;
-  return { ok: true, id: await saveScan(url, outcome.report) } as const;
+  const id = await saveScan(url, outcome.report);
+  // Second phase after the response, within the page's maxDuration (ADR-0003).
+  after(() => completeWithPageSpeed(id, outcome.report));
+  return { ok: true, id } as const;
 }
 
 /** Vercel sets x-real-ip. Outside Vercel (next dev, e2e) every request counts as one local client. */

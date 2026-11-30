@@ -16,7 +16,7 @@
 
 1. La richiesta di scansione esegue i **controlli propri** (sicurezza, SEO, accessibilità dall'HTML), salva il report e risponde con il suo `id`. Il browser apre `/report/[id]`.
 2. La **chiamata a PageSpeed** parte dopo la risposta (`after()` di Next.js) e completa il report quando arriva.
-3. La pagina del report, finché la Performance non c'è, chiede lo stato a intervalli (ogni 3 secondi, al massimo per 90 secondi), poi mostra "non verificato" con il motivo.
+3. La pagina del report, finché la Performance non c'è, chiede lo stato a intervalli (ogni 3 secondi), al massimo fino alla durata massima della scansione dalla sua data (120 secondi, sotto), poi mostra "non verificato" con il motivo. *Prima 90 secondi; portati a 120 il 2026-11-30 (M5), perché la pagina smetta di aspettare solo quando la funzione è di sicuro finita.*
 
 Così il report compare in pochi secondi e il tempo di PageSpeed non blocca nessuno.
 
@@ -31,9 +31,9 @@ Una tabella `scans` su Neon. Lo schema reale è in [`migrations/`](../../migrati
 | `domain` | dominio normalizzato (minuscolo, senza `www.`) |
 | `url` | la versione `https://` dell'indirizzo inserito, cioè quella analizzata, **prima** dei redirect; dove porta la pagina si legge nei dettagli tecnici dei controlli |
 | `created_at` | data della scansione |
-| `status` | `running`, `done`, `partial`; fino a M4 si scrive solo `done`, gli altri servono con PageSpeed (M5) |
-| `checks` | JSON `{ catalogVersion, readOverHttp?, results }`: la versione del catalogo dei controlli, l'indirizzo http se la pagina è stata letta così, i risultati grezzi |
-| `scores` | punteggi per sezione, calcolati al momento della scansione; il totale arriva con tutte le sezioni (M5) |
+| `status` | `running`, `done`, `partial`; fino a M4 si scriveva solo `done`. Da M5 la scansione si salva `running`; quando PageSpeed risponde diventa `done`, o `partial` se PageSpeed non dà una misura (motivo nei risultati). Un report ancora `running` oltre la durata massima della scansione si mostra come interrotto, senza scriverlo |
+| `checks` | JSON `{ catalogVersion, readOverHttp?, results, pagespeed? }`: la versione del catalogo dei controlli, l'indirizzo http se la pagina è stata letta così, i risultati grezzi, e da M5 i punteggi di Lighthouse con la provenienza dei tempi (utenti reali della pagina o del sito, oppure laboratorio) |
+| `scores` | punteggi per sezione, calcolati al momento della scansione e aggiornati quando PageSpeed risponde; il totale non si salva, si calcola quando il report si apre (M5) |
 
 E una tabella `scan_requests` per il limite per IP: `ip_hash` (HMAC dell'IP, mai l'IP) e `created_at`.
 
@@ -46,11 +46,14 @@ E una tabella `scan_requests` per il limite per IP: `ip_hash` (HMAC dell'IP, mai
 Se lo stesso indirizzo è stato scansionato nelle ultime 24 ore, si apre quel report invece di farne uno nuovo. "Rifai la scansione" lo mostra con la data e spiega quando sarà possibile rifarla.
 
 - **Chiave della cache** (decisa il 2026-11-26, M3): dominio normalizzato più percorso, presi dall'indirizzo inserito (la cache si controlla prima di qualsiasi richiesta al sito). Lo schema non conta (`http://x.it` e `x.it` danno la stessa chiave), così come query string e frammento, e la barra finale è normalizzata. Prima la chiave era solo il dominio: così due pagine diverse dello stesso sito avrebbero avuto lo stesso report.
+- **Report parziali** (decisa il 2026-11-30, M5): un report `partial`, cioè senza una misura di PageSpeed (servizio non disponibile, troppe richieste, pagina che Google non riesce a caricare), non si riusa: si fa una scansione nuova, che conta per i limiti come le altre. Senza questa regola un errore momentaneo di PageSpeed resterebbe nel report per 24 ore.
+- **Report interrotti** (decisa il 2026-11-30, M5): un report ancora `running` si riusa solo entro la durata massima della scansione (120 secondi dalla sua data); dopo, la funzione è stata interrotta e il report non si completerà più, quindi si fa una scansione nuova.
+- **Versione del catalogo** (decisa il 2026-11-30, inizio di M5): si riusa solo un report fatto con la versione attuale del catalogo dei controlli. Un report di una versione precedente, anche di meno di 24 ore, non si riapre dalla Home, la sua pagina offre subito "Rifai la scansione" e la scansione nuova conta per i limiti come le altre.
 
 ### Limiti
 
 - **Per IP:** al massimo 5 scansioni nuove all'ora (i report già in cache non contano).
-- **Globale:** un tetto giornaliero di scansioni nuove, sotto la quota di PageSpeed verificata in M5. Oltre il tetto si risponde con un messaggio chiaro.
+- **Globale:** un tetto giornaliero di scansioni nuove, sotto la quota di PageSpeed verificata in M5 (*2026-11-30: 25.000 richieste al giorno e 30 al minuto, lette dall'utente nella console Google Cloud; il tetto di 100 al giorno resta*). Oltre il tetto si risponde con un messaggio chiaro.
 - I limiti si contano su Neon: niente servizi in più.
 - **Valori e conteggio** (decisi il 2026-11-26, M3):
   - si parte da 5 all'ora per IP e 100 al giorno in totale, letti da variabili d'ambiente;
@@ -119,4 +122,5 @@ Verificate il 2026-11-25 sulla documentazione di Next.js 16.4.6 installata e su 
 - **Conseguenze per YuSure:**
   - controlli propri e chiamata a PageSpeed (spesso 10–30 secondi) stanno insieme ben dentro i 300 secondi della stessa richiesta: l'esecuzione in due tempi descritta sopra resta valida su Hobby;
   - in M5 si imposta `maxDuration` in modo esplicito sulla route di scansione, così il limite è scritto nel codice e non dipende dal piano;
+  - *valore deciso il 2026-11-30 (M5): `maxDuration = 120` sulle pagine che usano la Server Action di scansione (`/` e `/report/[id]`, per "Rifai la scansione"), perché per le Server Actions Next.js lo legge dalla pagina ("set the `maxDuration` at the page level", `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/02-route-segment-config/maxDuration.md`, Next.js 16.4.6). Conto: controlli propri al massimo 30 secondi (`SCAN_TIMEOUT_MS`, un'unica scadenza per tutta la prima fase), più PageSpeed al massimo 60 secondi, più margine per database e risposta. Su Hobby con Fluid compute il limite è 300 secondi, predefinito e massimo ("Hobby: 300s default and maximum", [durata delle funzioni](https://vercel.com/docs/functions/configuring-functions/duration), aggiornata il 2026-08-24, riletta il 2026-11-30), e il valore nel codice ha la precedenza ("Settings in your function code always take top priority"). Lo stesso numero è `SCAN_MAX_DURATION_S` in `src/lib/scans.ts`, usato dalla cache e dalla pagina del report; un test controlla che le pagine esportino quel valore.*
   - con `cacheComponents` attivo, dentro `after()` chiamato da un Server Component non si possono usare `cookies()` o `headers()`: la scansione parte da un Route Handler o da una Server Function, dove sono permessi.

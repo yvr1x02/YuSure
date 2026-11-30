@@ -124,16 +124,61 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - Pulizia dopo la prova, fatta dall'utente: deploy dell'anteprima con il link di condivisione cancellato, report di prova rimossi dal database preview.
 
 **Da verificare dopo il merge di M4:**
-- La CI sul push in `main` della merge finisce verde.
-- In produzione una scansione mostra le sezioni SEO e Accessibilità, e un report fatto prima di M4 la nota sul catalogo precedente.
-- `/come-funziona` in produzione: velocità e contrasto "(in arrivo)", SEO e accessibilità senza.
+- La CI sul push in `main` della merge finisce verde. *Verificato il 2026-11-30: run 45856637235 del push di `948bb92` (merge della PR #9) verde in 86 s, Vitest 549 su 549, e2e 27 su 27.*
+- In produzione una scansione mostra le sezioni SEO e Accessibilità, e un report fatto prima di M4 la nota sul catalogo precedente. *Verificato il 2026-11-30 sul deploy di `948bb92` (`yusure.vercel.app`):*
+  - *scansione dalla Home di `www.w3.org`, scelto perché mai analizzato in produzione: report nuovo (`/report/3QszJtsNaoQcAgdmNRqMuA`, analizzato alle 10:23 dello stesso giorno, non dalla cache) con Sicurezza 96, SEO 82 e Accessibilità 85; la pagina ha `X-Robots-Tag: noindex`;*
+  - *i report del 2026-11-26 di `gemmahandmade.it` e `anime-tracker-three.vercel.app` (id dal database production, letti dall'utente) rispondono 200 con "Questo report è stato fatto con una versione precedente dei controlli" e senza le sezioni SEO e Accessibilità;*
+  - *negli errori di runtime della produzione solo l'avviso SSL di `pg` (ADR-0001).*
+- `/come-funziona` in produzione: velocità e contrasto "(in arrivo)", SEO e accessibilità senza. *Verificato il 2026-11-30: "(in arrivo)" compare solo dopo "Velocità" e dopo "il contrasto dei colori"; "Visibilità su Google" e le altre voci di accessibilità non lo hanno.*
 
-## M5 — Performance con PageSpeed
+## M5 — Performance con PageSpeed (completata il 2026-11-30)
 
 - API key di PageSpeed (la crea l'utente) e verifica della quota per il tetto globale.
 - Esecuzione in due tempi con `after()` e aggiornamento della pagina del report.
 - Core Web Vitals, opportunità di miglioramento, punteggio e controlli di accessibilità di Lighthouse.
-- Togliere da "Come funziona" la riga "YuSure è in costruzione: le scansioni arrivano a breve".
+- ~~Togliere da "Come funziona" la riga "YuSure è in costruzione: le scansioni arrivano a breve".~~ Già fatto in M4: la frase resta solo nel messaggio della Server Action quando `SCAN_ENABLED` è spenta.
+- Decisioni del 2026-11-30, all'avvio di M5:
+  - Cache di 24 ore: si riusa solo un report della versione attuale del catalogo (ADR-0003), e non un report rimasto `running` oltre la durata massima della funzione (interrotta).
+  - `maxDuration` esplicito sulle pagine che usano la Server Action di scansione, sopra i controlli propri più il timeout di PageSpeed ed entro il limite di Hobby (ADR-0003).
+  - Accessibilità: media fra il punteggio di Lighthouse e quello dei controlli dall'HTML, con una riga nel report che lo spiega; se la pagina si costruisce nel browser e i controlli dall'HTML sono "non verificato", vale solo Lighthouse.
+  - Core Web Vitals con le soglie di web.dev. Con i dati CrUX: LCP, CLS e INP dal campo (75° percentile), con la nota "dati di utenti reali". Senza: LCP e CLS dal laboratorio, INP "non verificato" (troppo poco traffico per avere dati reali) e al suo posto il TBT con le soglie di Lighthouse (200 / 600 ms), se la risposta reale lo conferma.
+  - Opportunità di miglioramento: circa 8 frasi nel catalogo per le più frequenti, per le altre il titolo italiano di Lighthouse.
+  - Audit di accessibilità di Lighthouse: il contrasto come controllo a sé, gli altri falliti in un unico controllo.
+  - API key solo nell'header `X-goog-api-key`, mai nell'URL; in `.env.example` solo il nome `PAGESPEED_API_KEY`.
+  - Quota di PageSpeed letta dall'utente nella console Google Cloud: 25.000 richieste al giorno e 30 al minuto; il tetto di 100 scansioni al giorno resta. Se PageSpeed risponde 429, i risultati che ne dipendono sono "non verificato" con il motivo "troppe richieste in questo momento, riprova tra un minuto".
+- Decisioni prese durante M5 (2026-11-30; regole in SPEC, "Performance", "Accessibilità", "Report" e "Punteggio", e in ADR-0003):
+  - Dati di utenti reali solo se il Chrome UX Report ha tutti e tre i tempi (LCP, CLS, INP), senza mescolarli con il laboratorio; i dati dell'intero sito (`origin_fallback`) valgono come reali, con una nota che dice chiaramente che riguardano tutto il sito e non questa pagina.
+  - Contrasto e altri audit di accessibilità di Lighthouse: 1–2 attenzione, da 3 problema; non tolgono punti, conta il punteggio di Lighthouse.
+  - Opportunità solo con un risparmio di tempo stimato (LCP, FCP o TBT), al massimo 3, come "Consigliato".
+  - Punteggio totale calcolato all'apertura del report, non salvato.
+  - La cache non riusa i report `partial`; la loro pagina offre subito "Rifai la scansione".
+  - Pagine 4xx e 5xx: si misurano lo stesso, con un avviso in testa al report.
+  - L'annuncio di Google sui dati del Chrome UX Report in PageSpeed è nella SPEC con la fonte (pagina "Get Started", aggiornata il 2025-08-28), senza una data di rimozione.
+  - Fixture dei test da risposte reali ridotte: `anime-tracker-three.vercel.app` (senza dati reali), `www.w3.org` (dati della pagina) e la pagina dimostrativa inaccessibile del W3C (dati del sito e audit falliti).
+  - La seconda fase scrive nei log esito e durata (`[pagespeed] done in 9.3 s`): i log di Vercel letti dalle API non riportano la durata della funzione.
+
+**Verifiche del 2026-11-30 su M5 (branch `m5`):**
+- In locale, Postgres 18 in un container, su `37c22a2`: lint e typecheck puliti; Vitest 605 su 605 (con `TEST_DATABASE_URL`); e2e 34 su 34 (report completo, in attesa che si completa da solo quando il database cambia, interrotto, pagina 404, axe su report completo, interrotto e 404); build con `/` statica e `/report/[id]` in Partial Prerender. I link di documentazione nuovi rispondono 200.
+- Prova locale con build di produzione, database di test e la key in `.env.local`: `yusure.vercel.app` si apre subito e si completa da solo in 13 s (totale 95, verificato a mano).
+- Anteprima di `782ae1d`: `after()` gira e la pagina si completa da sola, ma `PAGESPEED_API_KEY` era impostata solo per Production; dopo l'aggiunta per Preview dall'utente, nuova anteprima.
+- Anteprima di `bb37433` (fra1, database preview), scansioni dalla Home; durata dal log `[pagespeed]`, funzione intera dall'arrivo della richiesta:
+  - `www.w3.org/standards/`: `done`, dati di utenti reali della pagina, Performance 64, Accessibilità 93 (media 100/85), totale 88; seconda fase 14,2 s, funzione 16,4 s. Dalla prova il difetto "entro {value}" nelle spiegazioni di INP e TBT, corretto in `d8fe227`;
+  - `anime-tracker-three.vercel.app`: `done`, tempi di laboratorio, INP non verificato con il motivo, TBT al suo posto, 3 opportunità; 13,9 s, funzione 14,4 s;
+  - `yusure.vercel.app/non-esiste`: `done`, Lighthouse misura la pagina 404 come le altre (da qui l'avviso deciso dall'utente); 8,4 s, funzione 8,7 s;
+  - `neverssl.com`: `partial (pagespeed_failed)`, Performance "Punteggio non disponibile (3 su 3)", Accessibilità e totale parziali; 18,2 s, funzione 26,6 s;
+  - nei log nessun errore dell'app, solo l'avviso SSL di `pg` (ADR-0001).
+- Database preview controllato dall'utente dopo le prove: "5 righe come previsto" (i quattro report sopra più quello di `www.w3.org` delle 11:13, `partial` per la key mancante).
+- Anteprima di `37c22a2`: `yusure.vercel.app/non-esiste` mostra in testa "Questa pagina risponde con errore 404: …"; `[pagespeed] done in 9.3 s`, funzione 10,7 s.
+- Non provati dal vivo, coperti solo dai test unitari: PageSpeed oltre i 60 secondi (timeout) e la risposta 429 di PageSpeed.
+- CI su GitHub: non eseguita sul branch (il workflow parte su `main` e sulle PR); si verifica con la PR.
+- Pulizia dopo la prima serie di prove, fatta dall'utente: report di prova e richieste cancellati dal database preview. Da cancellare: il report di `yusure.vercel.app/non-esiste` fatto sull'anteprima di `37c22a2`.
+
+**Da verificare dopo il merge di M5:**
+- La CI sul push in `main` della merge finisce verde.
+- `PAGESPEED_API_KEY` per Production: il deploy della merge è il primo che la usa (creata il 2026-11-30 alle 10:21, prima del deploy).
+- In produzione una scansione nuova si apre subito, si completa da sola con Performance, Lighthouse e il totale, e nei log c'è `[pagespeed] done in …` ben sotto i 120 secondi.
+- `/come-funziona` in produzione senza "(in arrivo)".
+- Un report v2 di produzione (per esempio `/report/3QszJtsNaoQcAgdmNRqMuA`, `www.w3.org` del 2026-11-30) mostra la nota sul catalogo precedente, e la cache non lo riapre: una scansione di `www.w3.org` ne fa una nuova.
 
 ## M6 — Passata di stile
 

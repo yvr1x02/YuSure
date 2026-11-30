@@ -1,9 +1,11 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { runScan } from "@/lib/checks/scan";
 import { hashIp, reserveScan } from "@/lib/limits";
+import { completeWithPageSpeed } from "@/lib/pagespeed";
 import { inspectCertificate, safeRequest } from "@/lib/safe-request";
 import { findRecentScanId, saveScan } from "@/lib/scans";
 
@@ -22,6 +24,9 @@ vi.mock("@/lib/limits", async (importOriginal) => ({
   reserveScan: vi.fn(),
 }));
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
+// after() runs its callback once the response is sent; here it is only recorded.
+vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("@/lib/pagespeed", () => ({ completeWithPageSpeed: vi.fn() }));
 // The real redirect() throws to stop rendering; here it only records where it was sent.
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
@@ -80,12 +85,22 @@ describe("scan action", () => {
     expect(redirect).toHaveBeenCalledWith("/report/nuovoReport");
   });
 
+  it("measures with PageSpeed after the response, on the saved report", async () => {
+    await scan(idle, form("esempio.it"));
+    expect(after).toHaveBeenCalledOnce();
+    // Not before the response: only when Next runs the callback.
+    expect(completeWithPageSpeed).not.toHaveBeenCalled();
+    await (vi.mocked(after).mock.calls[0][0] as () => Promise<void>)();
+    expect(completeWithPageSpeed).toHaveBeenCalledWith("nuovoReport", report);
+  });
+
   it("opens the report of the last 24 hours without scanning or counting", async () => {
     vi.mocked(findRecentScanId).mockResolvedValue("reportDiIeri");
     await scan(idle, form("http://esempio.it"));
     expect(redirect).toHaveBeenCalledWith("/report/reportDiIeri");
     expect(reserveScan).not.toHaveBeenCalled();
     expect(runScan).not.toHaveBeenCalled();
+    expect(after).not.toHaveBeenCalled();
   });
 
   it.each([

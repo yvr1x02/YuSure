@@ -25,8 +25,13 @@ export type CheckDefinition = {
   label: string;
   /** Outcome when the check fails, from the SPEC table. */
   severity: "warning" | "problem";
-  /** Points lost on a problem; a warning loses half (score.ts). Security weights add up to 100. */
+  /**
+   * Points lost on a problem; a warning loses half (score.ts). Security weights add up to 100.
+   * For checks read from Lighthouse it only ranks them and sets "Consigliato": they lose no points.
+   */
   weight: number;
+  /** Read from PageSpeed: the section takes Lighthouse's score instead of weighing it (SPEC, "Punteggio"). */
+  lighthouse?: true;
   texts: Partial<Record<Exclude<Outcome, "unverified">, Texts>>;
   /**
    * Texts for one cause of an outcome (CheckResult.variant), e.g. a title missing or too long.
@@ -588,7 +593,7 @@ export const CHECKS = {
     docs: "https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data",
   },
 
-  // Accessibility from the HTML (SPEC, "Accessibilità"); Lighthouse joins in M5. Weights add up to 100 (decided in M4).
+  // Accessibility from the HTML (SPEC, "Accessibilità"). Weights add up to 100 (decided in M4); Lighthouse's checks are at the end.
   imageAlt: {
     section: "accessibility",
     label: "Testo delle immagini",
@@ -658,12 +663,228 @@ export const CHECKS = {
     expected: "Ogni link e pulsante con testo, aria-label, aria-labelledby, title o un'immagine con alt. 1–2 senza: attenzione, da 3: problema",
     docs: "https://developer.mozilla.org/en-US/docs/Glossary/Accessible_name",
   },
+
+  // From PageSpeed Insights, on a phone (SPEC, "Performance"; decided in M5). Thresholds of web.dev, in pagespeed.ts.
+  lcp: {
+    section: "performance",
+    label: "Comparsa del contenuto principale",
+    severity: "problem",
+    weight: 10,
+    lighthouse: true,
+    texts: {
+      ok: {
+        headline: "Il contenuto principale compare in {value}",
+        explanation: "Chi apre la pagina dal telefono vede subito la parte più importante.",
+      },
+      warning: {
+        headline: "Il contenuto principale compare in {value}",
+        explanation:
+          "Un po' lento: oltre 2,5 secondi qualcuno comincia ad andarsene. Spesso la causa è un'immagine grande in cima alla pagina.",
+      },
+      problem: {
+        headline: "Il contenuto principale ci mette {value} a comparire",
+        explanation:
+          "Oltre 4 secondi molti visitatori chiudono la pagina prima di vederla. Di solito si risolve alleggerendo le immagini e i file che si caricano per primi.",
+      },
+    },
+    expected: "Largest Contentful Paint fino a 2,5 s; fino a 4 s attenzione, oltre problema",
+    docs: "https://web.dev/articles/lcp",
+  },
+
+  cls: {
+    section: "performance",
+    label: "Stabilità della pagina mentre si carica",
+    severity: "problem",
+    weight: 10,
+    lighthouse: true,
+    texts: {
+      ok: {
+        headline: "La pagina resta ferma mentre si carica",
+        explanation: "Testi e pulsanti non si spostano sotto il dito: nessuno tocca la cosa sbagliata.",
+      },
+      warning: {
+        headline: "La pagina si sposta un po' mentre si carica",
+        explanation:
+          "Testi e pulsanti che saltano fanno perdere il segno o toccare la cosa sbagliata. Spesso sono immagini o banner senza dimensioni fissate.",
+      },
+      problem: {
+        headline: "La pagina si sposta molto mentre si carica",
+        explanation:
+          "Mentre si legge, il testo salta e i pulsanti cambiano posto: è facile toccare la cosa sbagliata. Spesso sono immagini o banner senza dimensioni fissate.",
+      },
+    },
+    expected: "Cumulative Layout Shift fino a 0,1; fino a 0,25 attenzione, oltre problema",
+    docs: "https://web.dev/articles/cls",
+  },
+
+  inp: {
+    section: "performance",
+    label: "Risposta ai tocchi e ai clic",
+    severity: "problem",
+    weight: 10,
+    lighthouse: true,
+    texts: {
+      ok: {
+        headline: "La pagina risponde subito ai tocchi",
+        explanation: "Dopo un tocco o un clic, chi visita vede la reazione entro {value}.",
+      },
+      warning: {
+        headline: "La pagina risponde ai tocchi con un po' di ritardo ({value})",
+        explanation:
+          "Chi tocca un pulsante aspetta un attimo prima di vedere la reazione, e a volte tocca di nuovo. Di solito pesano gli script.",
+      },
+      problem: {
+        headline: "La pagina risponde ai tocchi in ritardo ({value})",
+        explanation:
+          "Chi tocca un pulsante aspetta troppo prima di vedere la reazione e pensa che il sito non funzioni. Di solito pesano gli script.",
+      },
+    },
+    expected: "Interaction to Next Paint fino a 200 ms; fino a 500 ms attenzione, oltre problema. Esiste solo con i dati di utenti reali",
+    docs: "https://web.dev/articles/inp",
+  },
+
+  tbt: {
+    section: "performance",
+    label: "Tempo in cui la pagina resta bloccata",
+    severity: "problem",
+    weight: 10,
+    lighthouse: true,
+    texts: {
+      ok: {
+        headline: "La pagina non resta bloccata mentre si carica",
+        explanation: "Nel test di Google la pagina è rimasta occupata per {value} in tutto: chi tocca un pulsante ha subito una risposta.",
+      },
+      warning: {
+        headline: "La pagina resta bloccata per {value} mentre si carica",
+        explanation:
+          "In quei momenti tocchi e clic non hanno effetto. Al posto della risposta ai tocchi, che si misura solo con i dati di utenti reali.",
+      },
+      problem: {
+        headline: "La pagina resta bloccata a lungo mentre si carica ({value})",
+        explanation:
+          "Per tutto quel tempo tocchi e clic non hanno effetto e il sito sembra rotto. Di solito pesano gli script.",
+      },
+    },
+    expected: "Total Blocking Time fino a 200 ms; fino a 600 ms attenzione, oltre problema (soglie di Lighthouse)",
+    docs: "https://web.dev/articles/tbt",
+  },
+
+  // One result per opportunity, at most 3 (pagespeed.ts). Not listed here: Lighthouse's own Italian title.
+  opportunity: {
+    section: "performance",
+    label: "Suggerimento per la velocità",
+    severity: "warning",
+    weight: 2,
+    lighthouse: true,
+    texts: {
+      warning: {
+        headline: "{title}",
+        explanation: "È un suggerimento di Lighthouse, il test di Google: nei dettagli tecnici c'è quanto si guadagnerebbe.",
+      },
+    },
+    variants: {
+      "cache-insight": {
+        headline: "Il browser riscarica file che potrebbe tenere da parte",
+        explanation:
+          "Immagini, stili e script si possono far conservare al browser: chi torna sul sito non li riscarica. Si imposta sul server o nel servizio di hosting.",
+      },
+      "image-delivery-insight": {
+        headline: "Le immagini si possono alleggerire",
+        explanation:
+          "Immagini più leggere, delle dimensioni giuste o in formati moderni (WebP, AVIF) compaiono prima, soprattutto con la connessione del telefono.",
+      },
+      "render-blocking-insight": {
+        headline: "Alcuni file bloccano la comparsa della pagina",
+        explanation:
+          "Il browser aspetta di aver scaricato certi stili o script prima di mostrare qualsiasi cosa. Si possono caricare in modo che non blocchino.",
+      },
+      "unused-javascript": {
+        headline: "La pagina scarica codice che non usa",
+        explanation:
+          "Una parte degli script non serve a questa pagina ma si scarica lo stesso. Spesso sono plugin o widget attivi su tutte le pagine.",
+      },
+      "unused-css-rules": {
+        headline: "La pagina scarica stili che non usa",
+        explanation:
+          "Una parte dei fogli di stile non serve a questa pagina ma si scarica lo stesso. Capita con temi e plugin che portano con sé stili per tutto.",
+      },
+      "document-latency-insight": {
+        headline: "Il server ci mette un po' a rispondere",
+        explanation:
+          "Prima di caricare il resto, la pagina aspetta la risposta del server. Possono aiutare una cache sul server o un hosting più veloce.",
+      },
+      "font-display-insight": {
+        headline: "I caratteri del sito ritardano la comparsa del testo",
+        explanation:
+          "Finché il carattere personalizzato non arriva, il testo resta invisibile. Si può mostrare subito con un carattere di riserva.",
+      },
+      "legacy-javascript-insight": {
+        headline: "Il sito manda codice pensato per browser vecchi",
+        explanation:
+          "Ai browser di oggi quel codice in più non serve, ma si scarica lo stesso. Si toglie nelle impostazioni con cui si prepara il sito.",
+      },
+    },
+    expected: "Le 3 opportunità di Lighthouse con il risparmio di tempo stimato maggiore (LCP, FCP o TBT); senza risparmio di tempo non si mostrano",
+    docs: "https://web.dev/explore/fast",
+  },
+
+  contrast: {
+    section: "accessibility",
+    label: "Contrasto dei colori",
+    severity: "problem",
+    weight: 10,
+    lighthouse: true,
+    texts: {
+      ok: {
+        headline: "I testi si distinguono bene dallo sfondo",
+        explanation: "Anche chi vede poco, o guarda il telefono al sole, riesce a leggere.",
+      },
+      warning: {
+        headline: "Alcuni testi si distinguono poco dallo sfondo",
+        explanation:
+          "Testo chiaro su fondo chiaro, o scuro su scuro, è faticoso da leggere per chi vede poco, e per tutti al sole.",
+      },
+      problem: {
+        headline: "Molti testi si distinguono poco dallo sfondo",
+        explanation:
+          "Chi vede poco, o guarda il telefono al sole, fa fatica a leggere buona parte della pagina. Basta scurire il testo o schiarire lo sfondo.",
+      },
+    },
+    expected: "Contrasto almeno 4,5:1 per il testo normale e 3:1 per quello grande (WCAG 1.4.3), dal controllo di Lighthouse. 1–2 elementi: attenzione, da 3: problema",
+    docs: "https://developer.mozilla.org/en-US/docs/Web/Accessibility/Guides/Understanding_WCAG/Perceivable/Color_contrast",
+  },
+
+  lighthouseAccessibility: {
+    section: "accessibility",
+    label: "Altri controlli di accessibilità di Lighthouse",
+    severity: "problem",
+    weight: 10,
+    lighthouse: true,
+    texts: {
+      ok: {
+        headline: "Lighthouse non trova altri problemi di accessibilità",
+        explanation: "Google ha controllato la pagina anche con i suoi strumenti automatici: il resto è in ordine.",
+      },
+      warning: {
+        headline: "Lighthouse segnala qualche altro punto da sistemare",
+        explanation:
+          "Sono controlli automatici di Google sull'accessibilità: l'elenco nei dettagli tecnici è da far vedere a chi cura il sito.",
+      },
+      problem: {
+        headline: "Lighthouse segnala molti altri punti da sistemare",
+        explanation:
+          "Chi usa un lettore di schermo o la tastiera trova diversi ostacoli. L'elenco nei dettagli tecnici è da far vedere a chi cura il sito.",
+      },
+    },
+    expected: "Nessun controllo di accessibilità di Lighthouse fallito, oltre al contrasto. 1–2 falliti: attenzione, da 3: problema",
+    docs: "https://web.dev/articles/accessibility",
+  },
 } as const satisfies Record<string, CheckDefinition>;
 
 export type CheckId = keyof typeof CHECKS;
 
 /** Saved with every report (ADR-0003). Raise it when a check starts measuring something different. */
-export const CATALOG_VERSION = 2;
+export const CATALOG_VERSION = 3;
 
 /** Next to "Attenzione" on low-weight warnings (RECOMMENDED_MAX_WEIGHT). */
 export const RECOMMENDED_LABEL = "Consigliato";
@@ -683,7 +904,13 @@ export type ReasonCode =
   | "page_unreachable"
   | "not_html"
   | "client_rendered"
-  | "rate_limited";
+  | "rate_limited"
+  | "no_field_data"
+  | "pagespeed_unavailable"
+  | "pagespeed_rate_limited"
+  | "pagespeed_timeout"
+  | "pagespeed_failed"
+  | "pagespeed_interrupted";
 
 /** Shown in the form when the scan cannot start, and as the reason of "non verificato". */
 export const ERROR_MESSAGES: Record<
@@ -718,6 +945,13 @@ export const ERROR_MESSAGES: Record<
   client_rendered:
     "La pagina si costruisce nel browser con JavaScript: YuSure non riesce a leggerne il contenuto. Non è un difetto del sito, è un limite di questa analisi.",
   rate_limited: "Il sito ha chiesto a YuSure di rallentare (risposta 429), quindi il file non si è potuto leggere.",
+  no_field_data:
+    "Il sito ha troppo poco traffico per avere dati di utenti reali, e questa misura esiste solo con quelli. Al suo posto c'è il tempo in cui la pagina resta bloccata.",
+  pagespeed_unavailable: "Il servizio di Google che misura la velocità non è disponibile in questo momento.",
+  pagespeed_rate_limited: "Troppe richieste in questo momento, riprova tra un minuto.",
+  pagespeed_timeout: "Google non ha finito di misurare la pagina entro 60 secondi.",
+  pagespeed_failed: "Google non è riuscito a caricare la pagina per misurarla.",
+  pagespeed_interrupted: "La misura di Google si è interrotta prima di finire: puoi rifare la scansione.",
 };
 
 export const SECTION_LABELS: Record<Section, string> = {
@@ -754,6 +988,20 @@ export const SCORE_TEXTS = {
   partial: "Punteggio parziale: i controlli non verificati non sono contati.",
   unavailable:
     "Punteggio non disponibile: troppi controlli non si sono potuti eseguire ({unverified} su {checks}) per dare un voto affidabile.",
+  total: "Punteggio complessivo",
+  totalExplained: "Media delle sezioni: Sicurezza 35%, Performance 25%, SEO 25%, Accessibilità 15%.",
+  performanceLighthouse: "Il punteggio è quello di Lighthouse, il test di Google su un telefono simulato.",
+  fieldData: "Tempi da dati di utenti reali: i telefoni con Chrome che hanno aperto questa pagina negli ultimi 28 giorni.",
+  originFieldData:
+    "Tempi da dati di utenti reali di tutto il sito, non di questa pagina: i telefoni con Chrome che hanno aperto il sito negli ultimi 28 giorni. Per questa pagina da sola i dati non bastano.",
+  labData:
+    "Tempi misurati da Google su un telefono simulato: il sito ha troppo poco traffico per avere dati di utenti reali.",
+  accessibilityAverage:
+    "Il punteggio è la media fra quello di Lighthouse ({lighthouse}) e quello dei controlli di YuSure sull'HTML ({html}).",
+  accessibilityLighthouseOnly:
+    "Il punteggio è quello di Lighthouse: i controlli di YuSure sull'HTML non si sono potuti fare.",
+  pagespeedPending: "Google sta misurando la pagina: i risultati compaiono qui da soli tra poco.",
+  accessibilityPending: "Google sta ancora controllando la pagina: il punteggio può cambiare.",
 };
 
 /** The report page around the results (SPEC, "Report"). */
@@ -770,6 +1018,10 @@ export const REPORT_TEXTS = {
   olderCatalog:
     "Questo report è stato fatto con una versione precedente dei controlli: alcuni controlli che YuSure fa oggi allora non c'erano.",
 };
+
+/** Shown at the top when the page answered 4xx or 5xx: its checks are about the error page (decided in M5). */
+export const ERROR_PAGE_NOTE =
+  "Questa pagina risponde con errore {status}: stai analizzando la pagina di errore del sito, non un contenuto. Controlla l'indirizzo.";
 
 /** Shown above the results when the page checks used the http version (SPEC, regole comuni). */
 export const READ_OVER_HTTP_NOTE =

@@ -4,6 +4,9 @@ import { ScanForm } from "@/components/scan-form";
 import { ERROR_MESSAGES } from "@/lib/checks/catalog";
 import { isScanEnabled } from "@/lib/scan-enabled";
 
+// The scan action, PageSpeed included, runs within this (ADR-0003): a literal, as Next.js requires; = SCAN_MAX_DURATION_S.
+export const maxDuration = 120;
+
 export default function Home() {
   return (
     <div className="flex flex-col gap-10 pt-12 sm:pt-20">

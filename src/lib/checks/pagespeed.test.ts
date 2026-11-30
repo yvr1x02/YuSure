@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+
+import { evaluatePageSpeed, pageSpeedUnverified, type PageSpeedResponse } from "./pagespeed";
+import labOnly from "./pagespeed-fixtures/anime-tracker-lab.json";
+import pageField from "./pagespeed-fixtures/w3-org-field.json";
+import originField from "./pagespeed-fixtures/wai-demo-origin-field.json";
+
+// Fixtures: real responses of 2026-11-30 (mobile, Lighthouse 13.6.0), trimmed to the fields YuSure reads.
+const byId = (response: PageSpeedResponse) => {
+  const { results, summary } = evaluatePageSpeed(response);
+  return { results, summary, get: (id: string) => results.filter((r) => r.id === id) };
+};
+
+const minimal = (overrides: { metrics?: Record<string, { percentile: number }>; audits?: Record<string, object> } = {}) =>
+  ({
+    loadingExperience: { metrics: overrides.metrics ?? {} },
+    lighthouseResult: {
+      categories: { performance: { score: 0.5, auditRefs: [] }, accessibility: { score: 0.9, auditRefs: [] } },
+      audits: {
+        "largest-contentful-paint": { numericValue: 2500 },
+        "cumulative-layout-shift": { numericValue: 0.1 },
+        "total-blocking-time": { numericValue: 200 },
+        "color-contrast": { score: 1, scoreDisplayMode: "binary" },
+        ...overrides.audits,
+      },
+    },
+  }) satisfies PageSpeedResponse;
+
+describe("evaluatePageSpeed", () => {
+  it("uses real users' times of the page when CrUX has LCP, CLS and INP", () => {
+    const { summary, get } = byId(pageField);
+    expect(summary).toEqual({ performance: 100, accessibility: 100, data: "field" });
+    expect(get("lcp")).toMatchObject([{ outcome: "ok", values: { value: "1,3 s" } }]);
+    expect(get("cls")).toMatchObject([{ outcome: "ok", values: { value: "0,00" } }]);
+    expect(get("inp")).toMatchObject([{ outcome: "ok", values: { value: "101 ms" } }]);
+    expect(get("lcp")[0].found[0]).toContain("Dati di utenti reali");
+    // TBT only stands in for INP without real users' data.
+    expect(get("tbt")).toEqual([]);
+  });
+
+  it("says when real users' times are of the whole site", () => {
+    const { summary, get } = byId(originField);
+    expect(summary.data).toBe("origin");
+    expect(get("lcp")[0].found[0]).toContain("di tutto il sito, non di questa pagina");
+  });
+
+  it("without CrUX: LCP and CLS from the lab, INP not verified and TBT in its place", () => {
+    const { summary, get } = byId(labOnly);
+    expect(summary).toEqual({ performance: 91, accessibility: 100, data: "lab" });
+    expect(get("lcp")).toMatchObject([{ outcome: "warning", values: { value: "3,2 s" } }]);
+    expect(get("cls")).toMatchObject([{ outcome: "ok" }]);
+    expect(get("inp")).toMatchObject([{ outcome: "unverified", reason: "no_field_data" }]);
+    expect(get("tbt")).toMatchObject([{ outcome: "ok", values: { value: "5 ms" } }]);
+  });
+
+  it("does not mix field and lab times when CrUX lacks one of the three", () => {
+    const { summary, get } = byId(
+      minimal({ metrics: { LARGEST_CONTENTFUL_PAINT_MS: { percentile: 1000 }, CUMULATIVE_LAYOUT_SHIFT_SCORE: { percentile: 0 } } }),
+    );
+    expect(summary.data).toBe("lab");
+    expect(get("inp")).toMatchObject([{ outcome: "unverified" }]);
+  });
+
+  it("grades on web.dev's thresholds, edges included", () => {
+    const field = (lcp: number, cls: number, inp: number) =>
+      byId(
+        minimal({
+          metrics: {
+            LARGEST_CONTENTFUL_PAINT_MS: { percentile: lcp },
+            CUMULATIVE_LAYOUT_SHIFT_SCORE: { percentile: cls },
+            INTERACTION_TO_NEXT_PAINT: { percentile: inp },
+          },
+        }),
+      );
+    const outcomes = (r: ReturnType<typeof field>) => ["lcp", "cls", "inp"].map((id) => r.get(id)[0].outcome);
+    expect(outcomes(field(2500, 10, 200))).toEqual(["ok", "ok", "ok"]);
+    expect(outcomes(field(2501, 11, 201))).toEqual(["warning", "warning", "warning"]);
+    expect(outcomes(field(4000, 25, 500))).toEqual(["warning", "warning", "warning"]);
+    expect(outcomes(field(4001, 26, 501))).toEqual(["problem", "problem", "problem"]);
+    expect(field(4001, 26, 501).get("cls")[0].values).toEqual({ value: "0,26" });
+  });
+
+  it("grades TBT on Lighthouse's thresholds", () => {
+    const tbt = (ms: number) => byId(minimal({ audits: { "total-blocking-time": { numericValue: ms } } })).get("tbt")[0].outcome;
+    expect([tbt(200), tbt(201), tbt(600), tbt(601)]).toEqual(["ok", "warning", "warning", "problem"]);
+  });
+
+  it("lists the 3 opportunities that save the most time, with the catalog's text when there is one", () => {
+    const opportunities = byId(pageField).get("opportunity");
+    expect(opportunities.map((o) => o.values?.audit)).toEqual(["cache-insight", "render-blocking-insight", "unminified-css"]);
+    expect(opportunities.map((o) => o.variant)).toEqual(["cache-insight", "render-blocking-insight", undefined]);
+    // Not in the catalog: Lighthouse's own Italian title.
+    expect(opportunities[2].values?.title).toBe("Minimizza CSS");
+    expect(opportunities[0].found).toContain("Tempo risparmiato stimato: fino a 0,9 s");
+    expect(opportunities.every((o) => o.outcome === "warning")).toBe(true);
+  });
+
+  it("leaves out opportunities that save no time", () => {
+    const ids = byId(labOnly).get("opportunity").map((o) => o.values?.audit);
+    expect(ids).toEqual(["legacy-javascript-insight", "render-blocking-insight", "unused-javascript"]);
+    expect(ids).not.toContain("image-delivery-insight");
+  });
+
+  it("reads contrast on its own and the other failed accessibility audits together", () => {
+    const { summary, get } = byId(originField);
+    expect(summary.accessibility).toBe(50);
+    expect(get("contrast")).toMatchObject([{ outcome: "warning" }]);
+    expect(get("contrast")[0].found[0]).toBe("Elementi con contrasto insufficiente: 2");
+    const others = get("lighthouseAccessibility")[0];
+    expect(others.outcome).toBe("problem");
+    expect(others.found).toHaveLength(6);
+    expect(others.found.join()).not.toContain("color-contrast");
+    expect(others.found).toContain("Gli elementi immagine non hanno attributi `[alt]` (image-alt, 33 elementi)");
+  });
+
+  it("passes contrast and the other audits when nothing fails", () => {
+    const { get } = byId(pageField);
+    expect(get("contrast")).toMatchObject([{ outcome: "ok" }]);
+    expect(get("lighthouseAccessibility")).toMatchObject([{ outcome: "ok" }]);
+  });
+
+  it("never turns a missing part of the answer into ok", () => {
+    const { results, summary } = evaluatePageSpeed({ lighthouseResult: { categories: {}, audits: {} } });
+    expect(summary).toEqual({ performance: null, accessibility: null, data: "lab" });
+    for (const id of ["lcp", "cls", "tbt", "contrast", "lighthouseAccessibility"]) {
+      expect(results.find((r) => r.id === id)?.outcome).toBe("unverified");
+    }
+    expect(results.some((r) => r.outcome === "ok")).toBe(false);
+  });
+
+  it("treats a Lighthouse runtime error as a failed measurement", () => {
+    const { results, summary } = evaluatePageSpeed({ lighthouseResult: { runtimeError: { code: "FAILED_DOCUMENT_REQUEST" } } });
+    expect(summary).toEqual({ performance: null, accessibility: null });
+    expect(results.every((r) => r.outcome === "unverified" && r.reason === "pagespeed_failed")).toBe(true);
+    expect(results[0].found).toEqual(["Lighthouse: FAILED_DOCUMENT_REQUEST"]);
+  });
+});
+
+describe("pageSpeedUnverified", () => {
+  it("marks every check that depends on PageSpeed with the reason", () => {
+    const { results, summary } = pageSpeedUnverified("pagespeed_rate_limited", "PageSpeed: 429");
+    expect(results.map((r) => r.id)).toEqual(["lcp", "cls", "inp", "contrast", "lighthouseAccessibility"]);
+    expect(results.every((r) => r.reason === "pagespeed_rate_limited")).toBe(true);
+    expect(summary).toEqual({ performance: null, accessibility: null });
+  });
+});

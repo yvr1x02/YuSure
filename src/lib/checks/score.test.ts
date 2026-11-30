@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import { CHECKS, type CheckId, type Outcome } from "./catalog";
 import type { CheckResult } from "./result";
-import { isRecommended, lossWeight, SECTION_WEIGHTS, sectionScore, totalScore, verdict } from "./score";
+import {
+  accessibilityScore,
+  isRecommended,
+  lossWeight,
+  performanceScore,
+  scoresOf,
+  SECTION_WEIGHTS,
+  sectionScore,
+  totalScore,
+  verdict,
+} from "./score";
 
 const SECURITY_IDS = (Object.keys(CHECKS) as CheckId[]).filter((id) => CHECKS[id].section === "security");
 
@@ -193,5 +203,52 @@ describe("SEO cap (decided in M4)", () => {
   it("does not cap for other robots.txt problems, nor in other sections", () => {
     expect(sectionScore(seo({ id: "robotsTxt", outcome: "problem", variant: "serverError", found: [] }), "seo")).toEqual({ value: 89, partial: false });
     expect(sectionScore(security({ https: "problem" }), "security")).not.toHaveProperty("capped");
+  });
+});
+
+describe("with PageSpeed (decided in M5)", () => {
+  const r = (id: CheckId, outcome: Outcome): CheckResult => ({ id, outcome, found: [] });
+  // HTML checks: images ok (35), labels problem (35), names ok (30) → 65.
+  const html = [r("imageAlt", "ok"), r("formLabels", "problem"), r("accessibleNames", "ok")];
+  const lighthouseChecks = [r("contrast", "problem"), r("lighthouseAccessibility", "problem")];
+
+  it("leaves checks read from Lighthouse out of the section's own score", () => {
+    expect(sectionScore([...html, ...lighthouseChecks], "accessibility")).toEqual({ value: 65, partial: false });
+  });
+
+  it("averages Lighthouse and the HTML checks for accessibility", () => {
+    expect(accessibilityScore([...html, ...lighthouseChecks], 90)).toEqual({ value: 78, partial: false });
+  });
+
+  it("uses only Lighthouse when the page is built in the browser", () => {
+    const clientRendered = html.map((x) => ({ ...x, outcome: "unverified" as const, reason: "client_rendered" as const }));
+    expect(accessibilityScore([...clientRendered, ...lighthouseChecks], 72)).toEqual({ value: 72, partial: false });
+  });
+
+  it("keeps the HTML score, partial, when Lighthouse gave none", () => {
+    expect(accessibilityScore(html, null)).toEqual({ value: 65, partial: true });
+    const none = html.map((x) => ({ ...x, outcome: "unverified" as const }));
+    const unverifiedLighthouse = lighthouseChecks.map((x) => ({ ...x, outcome: "unverified" as const }));
+    expect(accessibilityScore([...none, ...unverifiedLighthouse], null)).toEqual({ unverified: 5, checks: 5 });
+  });
+
+  it("before PageSpeed answers, accessibility is the HTML score alone", () => {
+    expect(accessibilityScore(html, undefined)).toEqual({ value: 65, partial: false });
+  });
+
+  it("performance is Lighthouse's score, or none with the checks that could not run", () => {
+    expect(performanceScore([r("lcp", "problem")], 42)).toEqual({ value: 42, partial: false });
+    expect(performanceScore([r("lcp", "unverified"), r("cls", "unverified"), r("inp", "unverified")], null)).toEqual({
+      unverified: 3,
+      checks: 3,
+    });
+  });
+
+  it("scoresOf adds performance only once PageSpeed has answered", () => {
+    expect(scoresOf(html)).not.toHaveProperty("performance");
+    expect(scoresOf(html, { performance: 55, accessibility: 90, data: "lab" })).toMatchObject({
+      performance: { value: 55, partial: false },
+      accessibility: { value: 78, partial: false },
+    });
   });
 });
