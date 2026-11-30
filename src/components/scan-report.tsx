@@ -279,11 +279,15 @@ const FRAME_DELAY_MS = 120;
 const seconds = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** How the page appeared on Google's phone (screenshot-thumbnails), in order, with the time of each. */
-function Filmstrip({ frames }: { frames: Frame[] }) {
+function Filmstrip({ frames: all }: { frames: Frame[] }) {
+  const frames = changedFrames(all);
+  const still = frames.length === 1 && all.length > 1;
   return (
     <figure className="flex flex-col gap-2">
-      <figcaption className="text-sm text-ink-muted">{WAIT_TEXTS.framesTitle}</figcaption>
-      <ol className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+      <figcaption className="text-sm text-ink-muted">
+        {still ? fillText(WAIT_TEXTS.framesStill, { seconds: seconds.format(frames[0].timing / 1000) }) : WAIT_TEXTS.framesTitle}
+      </figcaption>
+      <ol className={`grid gap-2 ${still ? "w-1/4 grid-cols-1 sm:w-1/8" : "grid-cols-4 sm:grid-cols-8"}`}>
         {frames.map((frame, i) => {
           const at = seconds.format(frame.timing / 1000);
           return (
@@ -298,6 +302,14 @@ function Filmstrip({ frames }: { frames: Frame[] }) {
       </ol>
     </figure>
   );
+}
+
+/**
+ * Only the frames where the page changed: a frame identical to the one before says nothing new.
+ * Identical means the same image bytes, as Lighthouse encodes a page that did not change.
+ */
+export function changedFrames(frames: Frame[]): Frame[] {
+  return frames.filter((frame, i) => i === 0 || frame.data !== frames[i - 1].data);
 }
 
 /** Lines under a section's score that say where it comes from (decided in M5). */
@@ -371,7 +383,7 @@ function ReportSection({
               <Filmstrip frames={frames} />
             </div>
           )}
-          <ScoreLine score={score} barDelayMs={frames ? frames.length * FRAME_DELAY_MS + 300 : 0} />
+          <ScoreLine score={score} barDelayMs={frames ? changedFrames(frames).length * FRAME_DELAY_MS + 300 : 0} />
           {score.capped && <p className="max-w-text">{SCORE_TEXTS.capped}</p>}
           {score.partial && <p className="text-ink-muted">{SCORE_TEXTS.partial}</p>}
         </>

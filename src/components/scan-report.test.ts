@@ -10,7 +10,7 @@ import originField from "@/lib/checks/pagespeed-fixtures/wai-demo-origin-field.j
 import type { ScanReport as Report } from "@/lib/checks/scan";
 import { scoresOf } from "@/lib/checks/score";
 
-import { ScanReport } from "./scan-report";
+import { changedFrames, ScanReport } from "./scan-report";
 
 const report: Report = {
   url: "https://esempio.it/menu",
@@ -249,7 +249,7 @@ describe("ScanReport with PageSpeed (M5)", () => {
   });
 
   it("on arrival shows Lighthouse's frames with their time, then the score bar", () => {
-    const frames = [500, 1000].map((timing) => ({ timing, data: "data:image/jpeg;base64,AAAA" }));
+    const frames = [500, 1000].map((timing) => ({ timing, data: `data:image/jpeg;base64,${timing}` }));
     const { results, summary } = evaluatePageSpeed(labOnly);
     const all = [...firstPhase.results, ...results];
     const markup = renderToStaticMarkup(
@@ -290,5 +290,19 @@ describe("ScanReport with PageSpeed (M5)", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual(expect.arrayContaining(["check-opportunity-cache-insight", "check-opportunity-unminified-css"]));
     expect(text).toContain("Minimizza CSS");
+  });
+});
+
+describe("Filmstrip", () => {
+  it("keeps only the frames where the page changed", () => {
+    const frames = [
+      { timing: 400, data: "a" },
+      { timing: 800, data: "a" },
+      { timing: 1200, data: "b" },
+      { timing: 1600, data: "b" },
+      { timing: 2000, data: "c" },
+    ];
+    expect(changedFrames(frames).map((f) => f.timing)).toEqual([400, 1200, 2000]);
+    expect(changedFrames(frames.slice(0, 2))).toHaveLength(1);
   });
 });

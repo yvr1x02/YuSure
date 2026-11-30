@@ -89,8 +89,8 @@ Testo con rapporto 1,125 (`xs`–`xl`), display con rapporto ~1,25. Tracking pi�
 
 - Una colonna di 48rem; testo al massimo 68 caratteri per riga.
 - Spazio e dimensione separano le parti; linee sottili (`edge-subtle`) solo dove lo spazio non basta.
-- Il riepilogo "Da sistemare subito" su `surface-raised`: è la prima cosa da leggere.
-- Header: YuSure in Bricolage 800 e il link "Come funziona". Niente testata a folio.
+- Il riepilogo "Cosa fare" su `surface-raised`: è la prima cosa da leggere. Sotto, le quattro sezioni come schede con numero di capitolo, punteggio e barra.
+- Header: il segno **YuSure?** (deciso il 2026-11-30, M6): il nome in Bricolage 800, seguito da un punto interrogativo disegnato in `fill-accent`, con il punto quadrato come un punto acceso dello sfondo. Si legge "You sure?", la domanda che fa lo strumento. Solo nel segno: nel testo e nei titoli delle pagine il nome resta "YuSure". Accanto, il pulsante dello sfondo e il link "Come funziona". Niente testata a folio.
 - Raggi: 10px campi, 12px pulsanti, 16px pannelli.
 - Funziona a 320px di larghezza senza scorrimento orizzontale.
 

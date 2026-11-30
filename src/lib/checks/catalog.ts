@@ -1059,6 +1059,7 @@ export const WAIT_TEXTS = {
   ],
   framesTitle: "Come è comparsa la pagina sul telefono di Google",
   frameAlt: "La pagina dopo {seconds} s",
+  framesStill: "Sul telefono di Google la pagina è comparsa tutta a {seconds} s e poi non è più cambiata",
 };
 
 /** Shown at the top when the page answered 4xx or 5xx: its checks are about the error page (decided in M5). */
