@@ -174,11 +174,12 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - Pulizia dopo la prima serie di prove, fatta dall'utente: report di prova e richieste cancellati dal database preview. Da cancellare: il report di `yusure.vercel.app/non-esiste` fatto sull'anteprima di `37c22a2`.
 
 **Da verificare dopo il merge di M5:**
-- La CI sul push in `main` della merge finisce verde.
-- `PAGESPEED_API_KEY` per Production: il deploy della merge è il primo che la usa (creata il 2026-11-30 alle 10:21, prima del deploy).
-- In produzione una scansione nuova si apre subito, si completa da sola con Performance, Lighthouse e il totale, e nei log c'è `[pagespeed] done in …` ben sotto i 120 secondi.
-- `/come-funziona` in produzione senza "(in arrivo)".
-- Un report v2 di produzione (per esempio `/report/3QszJtsNaoQcAgdmNRqMuA`, `www.w3.org` del 2026-11-30) mostra la nota sul catalogo precedente, e la cache non lo riapre: una scansione di `www.w3.org` ne fa una nuova.
+- La CI sul push in `main` della merge finisce verde. *Verificato il 2026-11-30: run 46401504797 del push di `559f0a9` (merge della PR #10) verde in 1 min 36 s.*
+- *La merge non ha creato il deploy di produzione: per `559f0a9` Vercel non ha pubblicato nessuno stato su GitHub e nessun deploy (per M3 e M4 era arrivato entro 2–5 minuti). Il "Redeploy" dell'utente non ha spostato `yusure.vercel.app`. Il deploy di produzione di `559f0a9` è stato creato da Claude dalle API di Vercel, con il via dell'utente (`dpl_RoWiHWsx7gPoHy3RDMM4exDkj95L`); alle 11:25 UTC l'alias `yusure.vercel.app` punta a quel deploy. Il codice di `559f0a9` è identico a `4d1451b` (stesso tree `8fb6e0e`). Voce in M7.*
+- `PAGESPEED_API_KEY` per Production: il deploy della merge è il primo che la usa (creata il 2026-11-30 alle 10:21, prima del deploy). *Verificato il 2026-11-30 con la scansione sotto: PageSpeed risponde in produzione.*
+- In produzione una scansione nuova si apre subito, si completa da sola con Performance, Lighthouse e il totale, e nei log c'è `[pagespeed] done in …` ben sotto i 120 secondi. *Verificato il 2026-11-30: scansione dalla Home di `anime-tracker-three.vercel.app` (analizzato in produzione solo il 2026-11-26), report `/report/y2qTG3pr-w0cks5CE4cyqQ` aperto subito con l'attesa e completato da solo; log `[pagespeed] done in 23.7 s`, funzione intera 27,4 s. Sicurezza 94, Performance 90 (laboratorio, LCP 3,2 s attenzione, INP non verificato, TBT 110 ms), SEO 40 (tetto per `robots.txt`), Accessibilità 100 (media 100/100), totale 80, che torna a mano. Nei log solo l'avviso SSL di `pg`.*
+- `/come-funziona` in produzione senza "(in arrivo)". *Verificato il 2026-11-30: "Velocità:" senza "(in arrivo)", nessun "(in arrivo)" nella pagina.*
+- Un report v2 di produzione (per esempio `/report/3QszJtsNaoQcAgdmNRqMuA`, `www.w3.org` del 2026-11-30) mostra la nota sul catalogo precedente, e la cache non lo riapre: una scansione di `www.w3.org` ne fa una nuova. *Verificato il 2026-11-30: il report v2 mostra la nota e offre subito "Rifai la scansione"; la scansione di `www.w3.org` dalla Home apre un report nuovo (`/report/mXVGbIRsyLVUVvjKykRPeA`), log `[pagespeed] done in 9.8 s`.*
 
 ## M6 — Passata di stile
 
@@ -198,6 +199,7 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - Su alcuni di quei siti, confronto dei risultati con securityheaders.com e PageSpeed Insights, con le differenze spiegate.
 - Miglioramento possibile: CSP di YuSure con un nonce generato da `proxy.ts`, senza `'unsafe-inline'` negli script. Costi: tutte le pagine dinamiche, niente cache CDN per l'HTML, incompatibile con il Partial Prerendering, quindi va rivista ADR-0004.
 - README finale con screenshot, link alla produzione e il racconto della protezione SSRF.
+- Capire perché la merge di M5 (`559f0a9`) non ha creato il deploy di produzione, a partire dal Production Branch in Settings → Git del progetto Vercel; finché non è chiaro, dopo ogni merge controllare che `yusure.vercel.app` punti al deploy nuovo.
 - `sslmode=verify-full` nelle stringhe di connessione, prima di aggiornare `pg` alla versione maggiore successiva (ADR-0001).
 - SEO di YuSure stesso, emersa dalla prova di M4: title più lungo di "YuSure", `robots.txt`, sitemap, canonical, Open Graph e dati strutturati (JSON-LD).
 - Prova su un sito reale costruito nel browser (React o Vue senza SSR): in M4 il riconoscimento è coperto solo dai test su pagine di prova.
@@ -205,6 +207,6 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 ## Dopo la v1
 
 - Inglese.
-- PDF del report.
+- PDF del report, con uno stile di stampa chiaro (il sito è solo scuro dalla v1, M6).
 - Confronto con una scansione precedente dello stesso dominio.
 - Passare dai Cron Jobs di Vercel a Vercel Schedules quando escono dalla beta (Vercel definisce i Cron Jobs "legacy").
