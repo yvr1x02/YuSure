@@ -1019,6 +1019,37 @@ export const REPORT_TEXTS = {
     "Questo report è stato fatto con una versione precedente dei controlli: alcuni controlli che YuSure fa oggi allora non c'erano.",
 };
 
+/**
+ * The waiting screens (docs/DESIGN.md, "L'attesa", M6). Only what YuSure really does or has read:
+ * no percentages, no invented steps. Google's conditions: PageSpeed Insights "About" page and
+ * Lighthouse docs/throttling.md (simulated Slow 4G, 1.6 Mbps, 150 ms; 4x CPU), read 2026-11-30.
+ */
+export const WAIT_TEXTS = {
+  elapsed: "In corso da {seconds} s",
+  pause: "Metti in pausa l'animazione",
+  resume: "Riprendi l'animazione",
+  requestsTitle: "Cosa sta chiedendo YuSure a {host}",
+  requests: {
+    page: "la pagina, in modo protetto",
+    http: "la stessa pagina senza https, per vedere se porta a quella protetta",
+    certificate: "il certificato di sicurezza",
+    robots: "le regole per i motori di ricerca",
+    sitemap: "l'elenco delle pagine, o quello indicato in robots.txt",
+  },
+  pageTitle: "La pagina che Google sta misurando, come l'ha letta YuSure",
+  pageEmpty: "La pagina arriva quasi vuota: il contenuto lo costruisce il browser con JavaScript.",
+  counts: "{images} immagini · {links} link · {buttons} pulsanti · {fields} campi · {scripts} script",
+  googleTitle: "Cosa fa Google adesso",
+  google: [
+    "Apre la pagina su un telefono Android di fascia media simulato.",
+    "Simula una rete mobile lenta: circa 1,6 Mbit/s e 150 ms di latenza.",
+    "Rallenta il processore di 4 volte, come su un telefono di fascia media.",
+    "Misura quando compare il contenuto principale, quanto si sposta la pagina e quanto resta bloccata.",
+  ],
+  framesTitle: "Come è comparsa la pagina sul telefono di Google",
+  frameAlt: "La pagina dopo {seconds} s",
+};
+
 /** Shown at the top when the page answered 4xx or 5xx: its checks are about the error page (decided in M5). */
 export const ERROR_PAGE_NOTE =
   "Questa pagina risponde con errore {status}: stai analizzando la pagina di errore del sito, non un contenuto. Controlla l'indirizzo.";

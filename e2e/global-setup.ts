@@ -5,6 +5,7 @@ import {
   FRESH_REPORT_ID,
   INTERRUPTED_REPORT_ID,
   OLD_REPORT_ID,
+  OUTLINE,
   PAGESPEED_RESULTS,
   PAGESPEED_SUMMARY,
   PENDING_REPORT_ID,
@@ -27,7 +28,7 @@ export default async function globalSetup() {
   const ownAccessibility = { id: "imageAlt", outcome: "problem", found: ["3 su 4", '<img src="/foto.jpg">'] };
   // The first phase of a scan of catalog v3: PageSpeed's part still missing.
   const firstPhase = {
-    checks: { catalogVersion: 3, results: [...security, ownAccessibility] },
+    checks: { catalogVersion: 3, outline: OUTLINE, results: [...security, ownAccessibility] },
     scores: { security: { unverified: 1, checks: 3 }, accessibility: { value: 0, partial: false } },
   };
   // The fresh report is complete (catalog v3), with every section; the old ones of v1, security only.

@@ -1,20 +1,29 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { scan, type ScanState } from "@/app/actions";
+import { addressOf, RequestLog } from "@/components/request-log";
+import { WaitingPanel } from "@/components/waiting-panel";
 
 const initialState: ScanState = { status: "idle", address: "" };
 
 export function ScanForm() {
   const [state, formAction, pending] = useActionState(scan, initialState);
+  // What was sent and when: the waiting screen shows the real address and the real seconds.
+  const [sent, setSent] = useState<{ address?: URL; at: number }>({ at: 0 });
 
   let message = "";
   if (pending) message = "Analisi in corso: può richiedere fino a 30 secondi.";
   else if (state.status === "error") message = state.message;
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-3">
+    <form
+      action={formAction}
+      onSubmit={(event) => setSent({ address: addressOf(String(new FormData(event.currentTarget).get("url") ?? "")), at: Date.now() })}
+      noValidate
+      className="flex flex-col gap-3"
+    >
       <label htmlFor="url" className="font-medium">
         Indirizzo del sito
       </label>
@@ -42,6 +51,11 @@ export function ScanForm() {
       <p id="scan-message" role="status" className="min-h-6 text-ink-muted">
         {message}
       </p>
+      {pending && sent.address && (
+        <WaitingPanel since={sent.at}>
+          <RequestLog address={sent.address} />
+        </WaitingPanel>
+      )}
     </form>
   );
 }

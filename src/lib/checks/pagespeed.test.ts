@@ -128,6 +128,28 @@ describe("evaluatePageSpeed", () => {
     expect(results.some((r) => r.outcome === "ok")).toBe(false);
   });
 
+  it("keeps Lighthouse's frames only when they are small base64 JPEGs, at most 8", () => {
+    const jpeg = (n: number) => `data:image/jpeg;base64,${"A".repeat(n)}`;
+    const items = [
+      { timing: 500, data: jpeg(100) },
+      { timing: 1000, data: "data:image/svg+xml;base64,PHN2Zz4=" },
+      { timing: 1500, data: 'data:image/jpeg;base64,AAAA" onerror="x' },
+      { timing: 2000, data: jpeg(70_000) },
+      { timing: "2500", data: jpeg(100) },
+      ...Array.from({ length: 10 }, (_, i) => ({ timing: 3000 + i * 500, data: jpeg(100) })),
+    ];
+    const { summary } = evaluatePageSpeed(minimal({ audits: { "screenshot-thumbnails": { details: { items } } } }));
+    expect(summary.frames).toHaveLength(8);
+    expect(summary.frames?.[0]).toEqual({ timing: 500, data: jpeg(100) });
+    expect(summary.frames?.map((f) => f.timing)).not.toContain(1000);
+    expect(summary.frames?.map((f) => f.timing)).not.toContain(1500);
+    expect(summary.frames?.map((f) => f.timing)).not.toContain(2000);
+  });
+
+  it("leaves frames out when Lighthouse gave none", () => {
+    expect(evaluatePageSpeed(minimal()).summary).not.toHaveProperty("frames");
+  });
+
   it("treats a Lighthouse runtime error as a failed measurement", () => {
     const { results, summary } = evaluatePageSpeed({ lighthouseResult: { runtimeError: { code: "FAILED_DOCUMENT_REQUEST" } } });
     expect(summary).toEqual({ performance: null, accessibility: null });

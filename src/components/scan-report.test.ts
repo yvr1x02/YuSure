@@ -219,6 +219,42 @@ describe("ScanReport with PageSpeed (M5)", () => {
     expect(text).toContain("Alcuni testi si distinguono poco dallo sfondo");
   });
 
+  it("while waiting, draws the page from its outline and says what Google does, without percentages", () => {
+    const outline = {
+      url: "https://esempio.it/menu",
+      status: 200,
+      htmlBytes: 5120,
+      headers: { contentType: "text/html", server: "nginx" },
+      clientRendered: false,
+      title: "Trattoria da Mario",
+      headings: [{ level: 1 as const, text: "Cucina toscana" }, { level: 2 as const, text: "Il menu" }],
+      counts: { images: 3, links: 12, buttons: 1, fields: 2, scripts: 4, stylesheets: 1 },
+    };
+    const markup = renderToStaticMarkup(
+      createElement(ScanReport, { report: { ...firstPhase, outline }, scores: scoresOf(firstPhase.results), pending: true }),
+    );
+    const waiting = markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+    for (const text of ["Trattoria da Mario", "Cucina toscana", "Il menu", "3 immagini · 12 link", "nginx", "Rallenta il processore di 4 volte"]) {
+      expect(waiting).toContain(text);
+    }
+    expect(waiting).toContain("Metti in pausa l'animazione");
+    expect(waiting).not.toMatch(/\d+ ?%/);
+  });
+
+  it("on arrival shows Lighthouse's frames with their time, then the score bar", () => {
+    const frames = [500, 1000].map((timing) => ({ timing, data: "data:image/jpeg;base64,AAAA" }));
+    const { results, summary } = evaluatePageSpeed(labOnly);
+    const all = [...firstPhase.results, ...results];
+    const markup = renderToStaticMarkup(
+      createElement(ScanReport, { report: { ...firstPhase, results: all }, scores: scoresOf(all, summary), pagespeed: { ...summary, frames } }),
+    );
+    expect(markup).toContain('alt="La pagina dopo 0,5 s"');
+    expect(markup).toContain('alt="La pagina dopo 1,0 s"');
+    // Every score has its bar; the performance one waits for the frames.
+    expect(markup.match(/class="bar-fill/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(markup).toContain("animation-delay:540ms");
+  });
+
   it("says at the top when the page is the site's error page", () => {
     const markup = renderToStaticMarkup(createElement(ScanReport, { report: { ...firstPhase, errorStatus: 404 }, scores: scoresOf(firstPhase.results) }));
     expect(markup.replace(/&#x27;/g, "'")).toContain(

@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
@@ -84,6 +85,7 @@ for (const id of ["AAAAAAAAAAAAAAAAAAAAAA", "sconosciuto"]) {
 
 test("a complete report has Performance, its notes and the total score", async ({ page }) => {
   await page.goto(`/report/${FRESH_REPORT_ID}`);
+  await expect(page.getByRole("img", { name: "La pagina dopo 1,5 s" })).toBeVisible();
   await expect(page.getByText("Punteggio complessivo")).toBeVisible();
   const performance = page.getByRole("region", { name: "Performance" });
   await expect(performance.getByText("64", { exact: true })).toBeVisible();
@@ -102,6 +104,16 @@ test("a report waiting for PageSpeed completes itself when the results are saved
     await page.goto(`/report/${PENDING_REPORT_ID}`);
     await expect(page.getByRole("status").filter({ hasText: "Google sta misurando la pagina" })).toBeVisible();
     await expect(page.getByText("Punteggio complessivo")).toHaveCount(0);
+    // The page as the first phase read it, and a pause for what moves (WCAG 2.2.2).
+    await expect(page.getByText("Trattoria da Mario – Menu")).toBeVisible();
+    await expect(page.getByText("Il menu di Mario")).toBeVisible();
+    await expect(page.getByText(/^In corso da \d+ s$/)).toBeVisible();
+    const pause = page.getByRole("button", { name: "Metti in pausa l'animazione" });
+    await pause.click();
+    await expect(page.getByRole("button", { name: "Riprendi l'animazione" })).toHaveAttribute("aria-pressed", "true");
+    // Here and not in a11y.spec.ts: this report is completed below.
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations).toEqual([]);
 
     // What completeWithPageSpeed saves; the page asks again every 3 seconds.
     await client.query(

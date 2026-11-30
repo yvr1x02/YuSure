@@ -77,8 +77,54 @@
   }
 }
 
+/* The waiting screens and the score bar (docs/DESIGN.md, "Movimento"): opacity and transform only. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes pulse-slow {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@layer components {
+  .reveal {
+    animation: reveal var(--duration-reveal) var(--ease-reveal) both;
+  }
+
+  .bar-fill {
+    transform-origin: left;
+    animation: fill var(--duration-reveal) var(--ease-reveal) both;
+  }
+
+  .pulse-slow {
+    animation: pulse-slow 2.4s var(--ease-state) infinite;
+  }
+
+  /* The pause button of the waiting panel (WCAG 2.2.2). */
+  [data-paused="true"] * {
+    animation-play-state: paused !important;
+  }
+}
+
 /* Reduced motion: nothing travels or pulses, everything is one short cross-fade. */
 @media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .bar-fill,
+  .pulse-slow {
+    animation: none !important;
+  }
+
   *,
   ::before,
   ::after {

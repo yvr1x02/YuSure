@@ -1,5 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 
+import { PageSkeleton } from "@/components/page-outline";
+import { WaitingPanel } from "@/components/waiting-panel";
+
 import {
   CHECKS,
   ERROR_MESSAGES,
@@ -13,11 +16,12 @@ import {
   SCORE_TEXTS,
   SECTION_LABELS,
   VERDICT_LABELS,
+  WAIT_TEXTS,
   type CheckDefinition,
   type Outcome,
   type Section,
 } from "@/lib/checks/catalog";
-import type { PageSpeedSummary } from "@/lib/checks/pagespeed";
+import type { Frame, PageSpeedSummary } from "@/lib/checks/pagespeed";
 import type { CheckResult } from "@/lib/checks/result";
 import type { ScanReport as Report } from "@/lib/checks/scan";
 import {
@@ -119,24 +123,70 @@ export function ScanReport({
       )}
       {sections.map(({ section, score, results }) => (
         <Fragment key={section}>
-          <ReportSection section={section} score={score} results={results} notes={notesOf(section, report.results, pagespeed, pending)} />
-          {section === "security" && pending && <PendingPerformance />}
+          <ReportSection
+            section={section}
+            score={score}
+            results={results}
+            notes={notesOf(section, report.results, pagespeed, pending)}
+            frames={section === "performance" ? pagespeed?.frames : undefined}
+          />
+          {section === "security" && pending && <PendingPerformance report={report} />}
         </Fragment>
       ))}
     </section>
   );
 }
 
-function PendingPerformance() {
+/** The wait for PageSpeed (docs/DESIGN.md, "L'attesa"): the page as YuSure read it, what Google does, the time. */
+function PendingPerformance({ report }: { report: Report }) {
   return (
-    <section aria-labelledby="section-performance" className="flex flex-col gap-2">
+    <section aria-labelledby="section-performance" className="flex flex-col gap-3">
       <h2 id="section-performance" className="text-xl font-semibold">
         {SECTION_LABELS.performance}
       </h2>
       <p role="status" className="max-w-text">
         {SCORE_TEXTS.pagespeedPending}
       </p>
+      <WaitingPanel since={new Date(report.scannedAt).getTime()}>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          {report.outline && <PageSkeleton outline={report.outline} />}
+          <div className="flex flex-col gap-2">
+            <p className="font-medium">{WAIT_TEXTS.googleTitle}</p>
+            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-ink-muted">
+              {WAIT_TEXTS.google.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </WaitingPanel>
     </section>
+  );
+}
+
+// Each frame shows up after the previous one; the performance bar fills once the last is there.
+const FRAME_DELAY_MS = 120;
+const seconds = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** How the page appeared on Google's phone (screenshot-thumbnails), in order, with the time of each. */
+function Filmstrip({ frames }: { frames: Frame[] }) {
+  return (
+    <figure className="flex flex-col gap-2">
+      <figcaption className="text-sm text-ink-muted">{WAIT_TEXTS.framesTitle}</figcaption>
+      <ol className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+        {frames.map((frame, i) => {
+          const at = seconds.format(frame.timing / 1000);
+          return (
+            <li key={frame.timing} className="reveal flex flex-col gap-1" style={{ animationDelay: `${i * FRAME_DELAY_MS}ms` }}>
+              {/* Data URIs checked in pagespeed.ts: next/image would add nothing for a few small JPEGs. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={frame.data} alt={fillText(WAIT_TEXTS.frameAlt, { seconds: at })} className="w-full rounded-md border border-edge-subtle" />
+              <span className="font-mono text-xs text-ink-muted tabular-nums">{at} s</span>
+            </li>
+          );
+        })}
+      </ol>
+    </figure>
   );
 }
 
@@ -157,13 +207,24 @@ function notesOf(section: Section, results: CheckResult[], pagespeed: PageSpeedS
   return [...(pagespeed.performance !== null ? [SCORE_TEXTS.performanceLighthouse] : []), ...(pagespeed.data ? [data[pagespeed.data]] : [])];
 }
 
-function ScoreLine({ score }: { score: Score }) {
+const BAR_COLOR = { good: "bg-status-ok", improve: "bg-status-warn", critical: "bg-status-bad" } as const;
+
+/** The number stays still; the bar under it fills once (docs/DESIGN.md, "Movimento"). */
+function ScoreLine({ score, barDelayMs = 0 }: { score: Score; barDelayMs?: number }) {
   return (
-    <p className="flex flex-wrap items-baseline gap-x-3">
-      <span className="font-display text-5xl font-extrabold">{score.value}</span>
-      <span className="sr-only"> su 100, </span>
-      <span className="font-display text-2xl font-light">{VERDICT_LABELS[verdict(score.value)]}</span>
-    </p>
+    <div className="flex max-w-sm flex-col gap-2">
+      <p className="flex flex-wrap items-baseline gap-x-3">
+        <span className="font-display text-5xl font-extrabold">{score.value}</span>
+        <span className="sr-only"> su 100, </span>
+        <span className="font-display text-2xl font-light">{VERDICT_LABELS[verdict(score.value)]}</span>
+      </p>
+      <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-surface-raised">
+        <div
+          className={`bar-fill h-full ${BAR_COLOR[verdict(score.value)]}`}
+          style={{ transform: `scaleX(${score.value / 100})`, animationDelay: `${barDelayMs}ms` }}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -172,11 +233,13 @@ function ReportSection({
   score,
   results,
   notes,
+  frames,
 }: {
   section: Section;
   score: Score | Unscored;
   results: CheckResult[];
   notes: string[];
+  frames?: Frame[];
 }) {
   return (
     <section aria-labelledby={`section-${section}`} className="flex flex-col gap-2">
@@ -185,7 +248,8 @@ function ReportSection({
       </h2>
       {"value" in score ? (
         <>
-          <ScoreLine score={score} />
+          {frames && <Filmstrip frames={frames} />}
+          <ScoreLine score={score} barDelayMs={frames ? frames.length * FRAME_DELAY_MS + 300 : 0} />
           {score.capped && <p className="max-w-text">{SCORE_TEXTS.capped}</p>}
           {score.partial && <p className="text-ink-muted">{SCORE_TEXTS.partial}</p>}
         </>
