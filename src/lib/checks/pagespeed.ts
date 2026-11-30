@@ -126,7 +126,7 @@ function fieldTimes(experience: LoadingExperience | undefined) {
 }
 
 function fieldResults({ lcp, clsTimes100, inp, origin }: NonNullable<ReturnType<typeof fieldTimes>>): CheckResult[] {
-  const source = `Dati di utenti reali (Chrome UX Report, 75° percentile${origin ? ", di tutto il sito" : ""})`;
+  const source = `Dati di utenti reali (Chrome UX Report, 75° percentile${origin ? ", di tutto il sito, non di questa pagina" : ""})`;
   const cls = clsTimes100 / 100;
   return [
     { id: "lcp", outcome: grade(lcp, LCP_MS), values: { value: seconds(lcp) }, found: [`${source}: ${lcp} ms`] },

@@ -993,7 +993,7 @@ export const SCORE_TEXTS = {
   performanceLighthouse: "Il punteggio è quello di Lighthouse, il test di Google su un telefono simulato.",
   fieldData: "Tempi da dati di utenti reali: i telefoni con Chrome che hanno aperto questa pagina negli ultimi 28 giorni.",
   originFieldData:
-    "Tempi da dati di utenti reali: i telefoni con Chrome che hanno aperto il sito negli ultimi 28 giorni (per questa pagina da sola i dati non bastano).",
+    "Tempi da dati di utenti reali di tutto il sito, non di questa pagina: i telefoni con Chrome che hanno aperto il sito negli ultimi 28 giorni. Per questa pagina da sola i dati non bastano.",
   labData:
     "Tempi misurati da Google su un telefono simulato: il sito ha troppo poco traffico per avere dati di utenti reali.",
   accessibilityAverage:

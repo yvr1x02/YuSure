@@ -212,7 +212,7 @@ describe("ScanReport with PageSpeed (M5)", () => {
   it("once complete: performance from Lighthouse, real users' note, total and the accessibility mean", () => {
     const { text } = complete(originField);
     expect(text).toContain("Il punteggio è quello di Lighthouse");
-    expect(text).toContain("aperto il sito negli ultimi 28 giorni");
+    expect(text).toContain("Tempi da dati di utenti reali di tutto il sito, non di questa pagina");
     expect(text).toContain("Punteggio complessivo");
     // Lighthouse 50, HTML checks 65 (form labels lost 35).
     expect(text).toContain("Il punteggio è la media fra quello di Lighthouse (50) e quello dei controlli di YuSure sull'HTML (65).");

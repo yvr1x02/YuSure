@@ -92,7 +92,8 @@ Regole decise in M5 (soglie in `src/lib/checks/pagespeed.ts`, testi nel catalogo
 - **Dati di utenti reali o di laboratorio.** Se il Chrome UX Report ha LCP, CLS e INP (75° percentile, anche di tutto il sito quando la pagina da sola non basta), i tre tempi vengono da lì, con la nota "dati di utenti reali". Se ne manca anche uno, LCP e CLS vengono dal laboratorio di Lighthouse, INP è "non verificato" (troppo poco traffico per avere dati reali) e al suo posto c'è il **TBT**. Field e laboratorio non si mescolano.
 - **Soglie:** quelle di web.dev, con "attenzione" fino al limite di "da migliorare" e "problema" oltre: LCP 2,5 / 4 s, CLS 0,1 / 0,25, INP 200 / 500 ms; per il TBT quelle di Lighthouse, 200 / 600 ms.
 - **Opportunità:** gli audit di Lighthouse non superati (punteggio sotto 0,9) che stimano un risparmio di tempo su LCP, FCP o TBT; si mostrano le 3 con il risparmio maggiore, come "Consigliato". Per le 8 più frequenti la frase è nel catalogo, per le altre si usa il titolo italiano di Lighthouse.
-- Google ha annunciato che toglierà i dati del Chrome UX Report da questa API: quando succede, il report passa da solo ai dati di laboratorio.
+- **Dati dell'intero sito:** quando per la pagina da sola i dati di utenti reali non bastano, PageSpeed dà quelli di tutto il sito (`origin_fallback`). Valgono come dati reali, ma la nota nel report dice chiaramente che riguardano tutto il sito e non questa pagina.
+- **Se PageSpeed smette di dare i dati reali:** nella pagina "Get Started" dell'API ([fonte](https://developers.google.com/speed/docs/insights/v5/get-started), "Last updated 2025-08-28 UTC", letta il 2026-11-30) Google scrive "We plan to discontinue including real-world data from the Chrome User Experience Report in this API.", senza una data per la rimozione. Se succede, il report passa da solo ai dati di laboratorio.
 
 ### SEO
 

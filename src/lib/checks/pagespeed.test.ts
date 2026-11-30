@@ -41,7 +41,7 @@ describe("evaluatePageSpeed", () => {
   it("says when real users' times are of the whole site", () => {
     const { summary, get } = byId(originField);
     expect(summary.data).toBe("origin");
-    expect(get("lcp")[0].found[0]).toContain("di tutto il sito");
+    expect(get("lcp")[0].found[0]).toContain("di tutto il sito, non di questa pagina");
   });
 
   it("without CrUX: LCP and CLS from the lab, INP not verified and TBT in its place", () => {
