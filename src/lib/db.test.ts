@@ -126,8 +126,14 @@ describe.skipIf(!database)("database (TEST_DATABASE_URL)", () => {
       await pool.query("update scans set created_at = now() - make_interval(secs => $1)", [SCAN_MAX_DURATION_S + 1]);
       expect(await findRecentScanId(menu)).toBeUndefined();
 
-      await pool.query("update scans set status = 'partial'");
+      await pool.query("update scans set status = 'done'");
       expect(await findRecentScanId(menu)).toBe(id);
+    });
+
+    it("does not reuse a partial report: PageSpeed gave no measurement", async () => {
+      await saveScan(menu, report);
+      await pool.query("update scans set status = 'partial'");
+      expect(await findRecentScanId(menu)).toBeUndefined();
     });
   });
 

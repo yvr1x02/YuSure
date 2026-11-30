@@ -42,7 +42,8 @@ describe("reportView", () => {
     expect(reportView(saved(), seconds(24 * 3600)).rescanFrom).toBeUndefined();
   });
 
-  it("lets a report of an older catalog be scanned again right away", () => {
+  it("lets a report of an older catalog, or a partial one, be scanned again right away", () => {
     expect(reportView(saved({ catalogVersion: CATALOG_VERSION - 1 }), seconds(60)).rescanFrom).toBeUndefined();
+    expect(reportView(saved({ status: "partial" }), seconds(60)).rescanFrom).toBeUndefined();
   });
 });

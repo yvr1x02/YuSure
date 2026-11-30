@@ -27,8 +27,8 @@ export function reportView(saved: SavedScan, now: number): ReportView {
   }
 
   const pendingUntil = saved.status === "running" ? new Date(endOfScan) : undefined;
-  // The cache never reuses a report of an older catalog: it can be scanned again right away.
-  if (saved.catalogVersion !== CATALOG_VERSION) return { saved, pendingUntil };
+  // The cache never reuses a report of an older catalog, nor a partial one: it can be scanned again right away.
+  if (saved.catalogVersion !== CATALOG_VERSION || saved.status === "partial") return { saved, pendingUntil };
   const from = scannedAt + CACHE_HOURS * 3_600_000;
   return { saved, pendingUntil, rescanFrom: now < from ? new Date(from) : undefined };
 }

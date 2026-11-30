@@ -33,13 +33,13 @@ export const SCAN_MAX_DURATION_S = 120;
 
 /**
  * A report of the same address from the last 24 hours and of today's catalog, if any (ADR-0003, "Cache di 24 ore").
- * Never one left "running" by an interrupted function.
+ * Never a partial one (PageSpeed gave no measurement), nor one left "running" by an interrupted function.
  */
 export async function findRecentScanId(address: URL): Promise<string | undefined> {
   const { rows } = await pool.query<{ id: string }>(
     `select id from scans
      where cache_key = $1 and created_at > now() - interval '24 hours' and (checks->>'catalogVersion')::int = $2
-       and (status <> 'running' or created_at > now() - make_interval(secs => $3))
+       and (status = 'done' or (status = 'running' and created_at > now() - make_interval(secs => $3)))
      order by created_at desc limit 1`,
     [cacheKey(address), CATALOG_VERSION, SCAN_MAX_DURATION_S],
   );
