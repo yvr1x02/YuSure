@@ -183,7 +183,10 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 
 ## M6 — Passata di stile
 
-- Revisione dell'aspetto di Home, Report e Come funziona rispetto a `docs/DESIGN.md`.
+- Revisione dell'aspetto di Home, Report e Come funziona rispetto a `docs/DESIGN.md`. Difetti visti negli screenshot di Carbone (2026-11-30):
+  - "Copia link" va a capo su due righe a 1280 px, schiacciato dalla frase accanto;
+  - a 375 px l'indirizzo analizzato si spezza dentro una parola ("h / ttps://…"): deve andare a capo solo nei punti naturali, cioè dopo lo schema, tra le parti del dominio e tra i segmenti del percorso, mai dentro una parola;
+  - mancano i numeri di capitolo delle sezioni (01 Sicurezza … 04 Accessibilità) e la barra del punteggio.
 - Barra del punteggio prevista in `docs/DESIGN.md` ("Movimento"): sotto il numero fermo, si riempie una volta in 700 ms (`--duration-reveal`); con `prefers-reduced-motion` niente riempimento animato.
 - Stati di caricamento, errori e casi limite curati.
 - Firma "Un progetto di Yuri Impellizzeri" in fondo al report, con link al portfolio, senza invito a proporre lavori (ADR-0003).

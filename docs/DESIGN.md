@@ -1,8 +1,8 @@
 # DESIGN — Direzione visiva
 
-**Stato:** approvata (2026-11-25)
+**Stato:** approvata (2026-11-25); tema scuro e palette Carbone dal 2026-11-30 (M6).
 
-YuSure riprende la sezione Browse del portfolio ("lo studio di giorno": carta, inchiostro, impaginazione editoriale) e la adatta a uno strumento: si legge un report, lo si mostra a un cliente, si agisce. Fonte: `Portfolio-main`, `src/app/globals.css` e `docs/design/design-system.md`.
+YuSure è uno strumento di misura: si apre un report, lo si legge, lo si mostra al titolare di un negozio o di un ristorante, si decide cosa sistemare. La pagina è scura e quieta, come lo schermo di uno strumento: il colore compare solo dove dice qualcosa, cioè negli esiti e nei link. La gerarchia la fanno le dimensioni del testo e lo spazio, i numeri si leggono da lontano, i dettagli tecnici restano a portata ma chiusi.
 
 ## Principi
 
