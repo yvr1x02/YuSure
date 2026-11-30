@@ -85,7 +85,9 @@ describe("completeWithPageSpeed", () => {
   };
 
   it("adds PageSpeed's results and scores and marks the report done", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
     await completeWithPageSpeed("idDiProva", report, { apiKey: KEY, fetch: answer(200, labOnly) });
+    expect(info).toHaveBeenCalledWith(expect.stringMatching(/^\[pagespeed\] done in \d+\.\d s$/));
     const [id, results, summary, scores, status] = vi.mocked(completeScan).mock.calls[0];
     expect(id).toBe("idDiProva");
     expect(results[0]).toEqual(report.results[0]);
@@ -105,7 +107,9 @@ describe("completeWithPageSpeed", () => {
   });
 
   it("saves a failure as non verificato, partial", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
     await completeWithPageSpeed("idDiProva", report, { apiKey: KEY, fetch: answer(429) });
+    expect(info).toHaveBeenCalledWith(expect.stringMatching(/^\[pagespeed\] partial \(pagespeed_rate_limited\) in \d+\.\d s$/));
     const [, results, summary, scores, status] = vi.mocked(completeScan).mock.calls[0];
     expect(results.filter((r) => r.reason === "pagespeed_rate_limited")).toHaveLength(5);
     expect(summary).toEqual({ performance: null, accessibility: null });

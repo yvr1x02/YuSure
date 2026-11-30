@@ -65,6 +65,7 @@ export async function runPageSpeed(page: URL, { apiKey, fetch: fetchImpl = fetch
  * saved as "non verificato", and if even that cannot be saved the report page times out (ADR-0003).
  */
 export async function completeWithPageSpeed(id: string, report: ScanReport, deps: Deps = { apiKey: process.env.PAGESPEED_API_KEY }) {
+  const started = Date.now();
   try {
     // The version the first phase could read: Google would fail where YuSure failed with https.
     const outcome = await runPageSpeed(new URL(report.readOverHttp ?? report.url), deps);
@@ -72,6 +73,8 @@ export async function completeWithPageSpeed(id: string, report: ScanReport, deps
     const results = [...report.results, ...evaluation.results];
     const status = evaluation.summary.performance === null ? "partial" : "done";
     await completeScan(id, results, evaluation.summary, scoresOf(results, evaluation.summary), status);
+    // How long the second phase takes on Vercel, against maxDuration (ADR-0003).
+    console.info(`[pagespeed] ${status}${outcome.ok ? "" : ` (${outcome.reason})`} in ${((Date.now() - started) / 1000).toFixed(1)} s`);
   } catch (error) {
     console.error("[pagespeed] could not complete the report:", error);
   }
