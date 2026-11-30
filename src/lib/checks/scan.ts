@@ -43,6 +43,8 @@ export type ScanReport = {
   scannedAt: string;
   /** The address the page checks read; set only when it is the http fallback (SPEC, regole comuni). */
   readOverHttp?: string;
+  /** The page answered 4xx or 5xx: the report is about the site's error page (decided in M5). */
+  errorStatus?: number;
   results: CheckResult[];
 };
 
@@ -121,6 +123,7 @@ export async function runScan(
       url: target.href,
       scannedAt: now.toISOString(),
       ...("response" in source && source.overHttp && { readOverHttp: source.response.url.href }),
+      ...("response" in source && source.response.status >= 400 && { errorStatus: source.response.status }),
       results: [
         evaluateHttps(page, httpTrace),
         evaluateHttpRedirect(httpTrace),

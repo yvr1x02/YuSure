@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { FRESH_REPORT_ID, INTERRUPTED_REPORT_ID, OLD_REPORT_ID } from "./fixtures";
+import { ERROR_PAGE_REPORT_ID, FRESH_REPORT_ID, INTERRUPTED_REPORT_ID, OLD_REPORT_ID } from "./fixtures";
 
 // Every page joins this list in the commit that adds it (docs/MILESTONES.md).
 const pages = [
@@ -10,6 +10,7 @@ const pages = [
   `/report/${FRESH_REPORT_ID}`,
   `/report/${OLD_REPORT_ID}`,
   `/report/${INTERRUPTED_REPORT_ID}`,
+  `/report/${ERROR_PAGE_REPORT_ID}`,
   "/report/sconosciuto",
 ];
 

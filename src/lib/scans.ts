@@ -23,7 +23,13 @@ export type SavedScan = {
   pagespeed?: PageSpeedSummary;
 };
 
-type ChecksColumn = { catalogVersion: number; readOverHttp?: string; results: CheckResult[]; pagespeed?: PageSpeedSummary };
+type ChecksColumn = {
+  catalogVersion: number;
+  readOverHttp?: string;
+  errorStatus?: number;
+  results: CheckResult[];
+  pagespeed?: PageSpeedSummary;
+};
 
 /**
  * Longest a scan can run, PageSpeed included: the pages using the scan action export it as maxDuration (ADR-0003).
@@ -52,6 +58,7 @@ export async function saveScan(address: URL, report: ScanReport): Promise<string
   const checks: ChecksColumn = {
     catalogVersion: CATALOG_VERSION,
     readOverHttp: report.readOverHttp,
+    errorStatus: report.errorStatus,
     results: report.results,
   };
   await pool.query(
@@ -92,6 +99,7 @@ export async function findScan(id: string): Promise<SavedScan | undefined> {
       url: row.url,
       scannedAt: row.created_at.toISOString(),
       ...(row.checks.readOverHttp && { readOverHttp: row.checks.readOverHttp }),
+      ...(row.checks.errorStatus && { errorStatus: row.checks.errorStatus }),
       results: row.checks.results,
     },
     scores: row.scores,

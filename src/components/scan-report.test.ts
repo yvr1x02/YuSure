@@ -219,6 +219,14 @@ describe("ScanReport with PageSpeed (M5)", () => {
     expect(text).toContain("Alcuni testi si distinguono poco dallo sfondo");
   });
 
+  it("says at the top when the page is the site's error page", () => {
+    const markup = renderToStaticMarkup(createElement(ScanReport, { report: { ...firstPhase, errorStatus: 404 }, scores: scoresOf(firstPhase.results) }));
+    expect(markup.replace(/&#x27;/g, "'")).toContain(
+      "Questa pagina risponde con errore 404: stai analizzando la pagina di errore del sito, non un contenuto. Controlla l'indirizzo.",
+    );
+    expect(complete(pageField).text).not.toContain("risponde con errore");
+  });
+
   it("fills placeholders in explanations too", () => {
     expect(complete(pageField).text).toContain("Dopo un tocco o un clic, chi visita vede la reazione entro 101 ms.");
     const { text } = complete(labOnly);

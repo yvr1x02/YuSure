@@ -1019,6 +1019,10 @@ export const REPORT_TEXTS = {
     "Questo report è stato fatto con una versione precedente dei controlli: alcuni controlli che YuSure fa oggi allora non c'erano.",
 };
 
+/** Shown at the top when the page answered 4xx or 5xx: its checks are about the error page (decided in M5). */
+export const ERROR_PAGE_NOTE =
+  "Questa pagina risponde con errore {status}: stai analizzando la pagina di errore del sito, non un contenuto. Controlla l'indirizzo.";
+
 /** Shown above the results when the page checks used the http version (SPEC, regole comuni). */
 export const READ_OVER_HTTP_NOTE =
   "I controlli sulla pagina (header, cookie e contenuti) usano la versione http, perché quella https non si è potuta leggere o rimanda a http.";

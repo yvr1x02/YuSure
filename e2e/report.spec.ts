@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
 import {
+  ERROR_PAGE_REPORT_ID,
   FRESH_REPORT_ID,
   INTERRUPTED_REPORT_ID,
   OLD_REPORT_ID,
@@ -122,4 +123,13 @@ test("a report left running past the longest scan says the measurement stopped a
   await expect(page.getByText("La misura di Google si è interrotta prima di finire").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Rifai la scansione" })).toBeVisible();
   await expect(page.getByText(/potrai rifare la scansione dal/)).toHaveCount(0);
+});
+
+test("a report of an error page says so at the top", async ({ page }) => {
+  await page.goto(`/report/${ERROR_PAGE_REPORT_ID}`);
+  await expect(
+    page.getByText("Questa pagina risponde con errore 404: stai analizzando la pagina di errore del sito, non un contenuto. Controlla l'indirizzo."),
+  ).toBeVisible();
+  await page.goto(`/report/${FRESH_REPORT_ID}`);
+  await expect(page.getByText("risponde con errore")).toHaveCount(0);
 });

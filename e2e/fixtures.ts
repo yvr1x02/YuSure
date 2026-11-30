@@ -5,6 +5,8 @@ export const RECENT_OLD_REPORT_ID = "e2eReportV1DiMezzOraAA";
 // Still "running": the first waits for PageSpeed (report.spec.ts completes it), the second was interrupted.
 export const PENDING_REPORT_ID = "e2eReportInAttesaAAAAA";
 export const INTERRUPTED_REPORT_ID = "e2eReportInterrottoAAA";
+// Of a page that answered 404: the report says so at the top.
+export const ERROR_PAGE_REPORT_ID = "e2eReportPagina404AAAA";
 
 /** PageSpeed's part of a report, as completeWithPageSpeed saves it (catalog v3). */
 export const PAGESPEED_RESULTS = [

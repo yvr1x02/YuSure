@@ -6,6 +6,7 @@ import {
   fillText,
   OUTCOME_LABELS,
   CATALOG_VERSION,
+  ERROR_PAGE_NOTE,
   READ_OVER_HTTP_NOTE,
   RECOMMENDED_LABEL,
   REPORT_TEXTS,
@@ -87,6 +88,9 @@ export function ScanReport({
           Analizzato il {scannedAtFormat.format(new Date(report.scannedAt))}:{" "}
           <span className="break-all">{report.url}</span>
         </p>
+        {report.errorStatus && (
+          <p className="mt-2 max-w-text font-medium">{fillText(ERROR_PAGE_NOTE, { status: String(report.errorStatus) })}</p>
+        )}
         {report.readOverHttp && <p className="mt-2 max-w-text">{READ_OVER_HTTP_NOTE}</p>}
         {catalogVersion < CATALOG_VERSION && <p className="mt-2 max-w-text">{REPORT_TEXTS.olderCatalog}</p>}
         {total && (

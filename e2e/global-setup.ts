@@ -1,6 +1,7 @@
 import pg from "pg";
 
 import {
+  ERROR_PAGE_REPORT_ID,
   FRESH_REPORT_ID,
   INTERRUPTED_REPORT_ID,
   OLD_REPORT_ID,
@@ -64,6 +65,7 @@ export default async function globalSetup() {
       // Other pages: the Home's cache test must keep finding the fresh report of /menu.
       [PENDING_REPORT_ID, "attesa", "0 seconds", "running", firstPhase],
       [INTERRUPTED_REPORT_ID, "interrotto", "10 minutes", "running", firstPhase],
+      [ERROR_PAGE_REPORT_ID, "non-esiste", "1 hour", "done", { ...fresh, checks: { ...fresh.checks, errorStatus: 404 } }],
     ] as const) {
       await client.query(
         `insert into scans (id, cache_key, domain, url, created_at, status, checks, scores)

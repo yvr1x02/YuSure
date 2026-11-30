@@ -161,6 +161,7 @@ describe("page checks: which version is read (SPEC, regole comuni)", () => {
   it("1. reads https when it answers, without a note", async () => {
     const { report, byId } = await scan(site(httpsPage, { "http://esempio.it/": toHttps }));
     expect(report.readOverHttp).toBeUndefined();
+    expect(report.errorStatus).toBeUndefined();
     expect(byId.exposedVersions.found[0]).toBe("Server: via-https");
     expect(byId.hsts.outcome).toBe("warning");
   });
@@ -237,6 +238,13 @@ describe("page checks: which version is read (SPEC, regole comuni)", () => {
     expect(report.readOverHttp).toBeUndefined();
     expect(byId.https.found[0]).toContain("(500)");
     expect(byId.exposedVersions.found[0]).toBe("Server: via-https-500");
+    // The report says so at the top (decided in M5).
+    expect(report.errorStatus).toBe(500);
+  });
+
+  it("11b. marks a 4xx page as an error page too", async () => {
+    const { report } = await scan(site(page("https://esempio.it/", "via-https-404", 404), { "http://esempio.it/": toHttps }));
+    expect(report.errorStatus).toBe(404);
   });
 
   it("12. reads https when the address was typed with http://", async () => {
