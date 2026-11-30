@@ -6,7 +6,7 @@ import { scoresOf } from "@/lib/checks/score";
 import { pool } from "@/lib/db";
 import { deleteExpiredRequests, limitFromEnv, reserveScan } from "@/lib/limits";
 import { normalizeAddress } from "@/lib/safe-request";
-import { findRecentScanId, findScan, saveScan } from "@/lib/scans";
+import { findRecentScanId, findScan, SCAN_MAX_DURATION_S, saveScan } from "@/lib/scans";
 
 import { migrate } from "../../scripts/migrate.mjs";
 
@@ -99,6 +99,18 @@ describe.skipIf(!database)("database (TEST_DATABASE_URL)", () => {
         id,
       ]);
       expect(await findRecentScanId(menu)).toBeUndefined();
+    });
+
+    it("reuses a running report only within the longest a scan can last", async () => {
+      const id = await saveScan(menu, report);
+      await pool.query("update scans set status = 'running', created_at = now() - interval '1 minute'");
+      expect(await findRecentScanId(menu)).toBe(id);
+
+      await pool.query("update scans set created_at = now() - make_interval(secs => $1)", [SCAN_MAX_DURATION_S + 1]);
+      expect(await findRecentScanId(menu)).toBeUndefined();
+
+      await pool.query("update scans set status = 'partial'");
+      expect(await findRecentScanId(menu)).toBe(id);
     });
   });
 

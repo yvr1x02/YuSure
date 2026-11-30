@@ -136,7 +136,16 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - API key di PageSpeed (la crea l'utente) e verifica della quota per il tetto globale.
 - Esecuzione in due tempi con `after()` e aggiornamento della pagina del report.
 - Core Web Vitals, opportunità di miglioramento, punteggio e controlli di accessibilità di Lighthouse.
-- Togliere da "Come funziona" la riga "YuSure è in costruzione: le scansioni arrivano a breve".
+- ~~Togliere da "Come funziona" la riga "YuSure è in costruzione: le scansioni arrivano a breve".~~ Già fatto in M4: la frase resta solo nel messaggio della Server Action quando `SCAN_ENABLED` è spenta.
+- Decisioni del 2026-11-30, all'avvio di M5:
+  - Cache di 24 ore: si riusa solo un report della versione attuale del catalogo (ADR-0003), e non un report rimasto `running` oltre la durata massima della funzione (interrotta).
+  - `maxDuration` esplicito sulle pagine che usano la Server Action di scansione, sopra i controlli propri più il timeout di PageSpeed ed entro il limite di Hobby (ADR-0003).
+  - Accessibilità: media fra il punteggio di Lighthouse e quello dei controlli dall'HTML, con una riga nel report che lo spiega; se la pagina si costruisce nel browser e i controlli dall'HTML sono "non verificato", vale solo Lighthouse.
+  - Core Web Vitals con le soglie di web.dev. Con i dati CrUX: LCP, CLS e INP dal campo (75° percentile), con la nota "dati di utenti reali". Senza: LCP e CLS dal laboratorio, INP "non verificato" (troppo poco traffico per avere dati reali) e al suo posto il TBT con le soglie di Lighthouse (200 / 600 ms), se la risposta reale lo conferma.
+  - Opportunità di miglioramento: circa 8 frasi nel catalogo per le più frequenti, per le altre il titolo italiano di Lighthouse.
+  - Audit di accessibilità di Lighthouse: il contrasto come controllo a sé, gli altri falliti in un unico controllo.
+  - API key solo nell'header `X-goog-api-key`, mai nell'URL; in `.env.example` solo il nome `PAGESPEED_API_KEY`.
+  - Quota di PageSpeed letta dall'utente nella console Google Cloud: 25.000 richieste al giorno e 30 al minuto; il tetto di 100 scansioni al giorno resta. Se PageSpeed risponde 429, i risultati che ne dipendono sono "non verificato" con il motivo "troppe richieste in questo momento, riprova tra un minuto".
 
 ## M6 — Passata di stile
 
