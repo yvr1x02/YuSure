@@ -214,8 +214,8 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - Stati limite coperti dagli e2e esistenti (report in attesa, interrotto, pagina 404, report non trovato) e dai test unitari del riepilogo e delle sezioni.
 
 **Da verificare dopo il merge di M6:**
-- La CI della PR e quella del push in `main` finiscono verdi, e2e con axe compresi.
-- Il deploy di produzione parte dalla merge (per M5 non era partito: vedi M7) e `yusure.vercel.app` mostra il tema Carbone, lo sfondo a punti, il segno "YuSure?" e il riepilogo "Cosa fare" su un report nuovo.
+- La CI della PR e quella del push in `main` finiscono verdi, e2e con axe compresi. *Verificato il 2026-11-30: la prima CI della PR ha trovato 4 e2e falliti (contrasto letto a metà delle dissolvenze, pulsazione della scheda "Si sta misurando…" a 4,34:1, fotogramma unico dei dati di prova), corretti in `46cf50c`; poi CI verde e merge della PR #11 (`0a3ed6a`).*
+- Il deploy di produzione parte dalla merge (per M5 non era partito: vedi M7) e `yusure.vercel.app` mostra il tema Carbone, lo sfondo a punti, il segno "YuSure?" e il riepilogo "Cosa fare" su un report nuovo. *Verificato il 2026-11-30: Vercel ha creato da solo il deploy di produzione di `0a3ed6a` (`dpl_EHSYEonSxe7byovVjut3ThumfgLM`, READY); la Home in produzione ha "Cosa controlla" e l'esempio di report.*
 
 **Da decidere prima di M7:** una CSP con `'unsafe-inline'` negli script diventa "attenzione" (da migliorare) invece di "ok"? Oggi il controllo guarda solo se la CSP c'è, mentre securityheaders.com penalizza `'unsafe-inline'`.
 
@@ -226,7 +226,7 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - Su alcuni di quei siti, confronto dei risultati con securityheaders.com e PageSpeed Insights, con le differenze spiegate.
 - Miglioramento possibile: CSP di YuSure con un nonce generato da `proxy.ts`, senza `'unsafe-inline'` negli script. Costi: tutte le pagine dinamiche, niente cache CDN per l'HTML, incompatibile con il Partial Prerendering, quindi va rivista ADR-0004.
 - README finale con screenshot, link alla produzione e il racconto della protezione SSRF.
-- Capire perché la merge di M5 (`559f0a9`) non ha creato il deploy di produzione, a partire dal Production Branch in Settings → Git del progetto Vercel; finché non è chiaro, dopo ogni merge controllare che `yusure.vercel.app` punti al deploy nuovo.
+- Capire perché la merge di M5 (`559f0a9`) non ha creato il deploy di produzione, a partire dal Production Branch in Settings → Git del progetto Vercel; finché non è chiaro, dopo ogni merge controllare che `yusure.vercel.app` punti al deploy nuovo. *2026-11-30: la merge di M6 ha creato da sola il deploy di produzione, quindi il Production Branch è `main` e il mancato deploy di M5 resta un caso isolato, senza causa trovata. Si chiude qui; il controllo dopo ogni merge resta nella lista delle verifiche.*
 - `sslmode=verify-full` nelle stringhe di connessione, prima di aggiornare `pg` alla versione maggiore successiva (ADR-0001).
 - SEO di YuSure stesso, emersa dalla prova di M4: title più lungo di "YuSure", `robots.txt`, sitemap, canonical, Open Graph e dati strutturati (JSON-LD).
 - Prova su un sito reale costruito nel browser (React o Vue senza SSR): in M4 il riconoscimento è coperto solo dai test su pagine di prova.
