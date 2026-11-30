@@ -15,6 +15,7 @@ import {
 } from "./headers";
 import { evaluateHttpRedirect, evaluateHttps, traceHttpRedirects } from "./https";
 import { evaluateMixedContent } from "./mixed-content";
+import { outlineOf, type PageOutline } from "./outline";
 import { choosePage, type Page } from "./page";
 import { asError, type CheckResult } from "./result";
 import { evaluateRobots, evaluateSitemap, sitemapUrl } from "./robots";
@@ -45,6 +46,8 @@ export type ScanReport = {
   readOverHttp?: string;
   /** The page answered 4xx or 5xx: the report is about the site's error page (decided in M5). */
   errorStatus?: number;
+  /** The shape of the page read, for the screen that waits for PageSpeed (M6); absent when no page was read. */
+  outline?: PageOutline;
   results: CheckResult[];
 };
 
@@ -124,6 +127,7 @@ export async function runScan(
       scannedAt: now.toISOString(),
       ...("response" in source && source.overHttp && { readOverHttp: source.response.url.href }),
       ...("response" in source && source.response.status >= 400 && { errorStatus: source.response.status }),
+      ...("response" in source && { outline: outlineOf(source) }),
       results: [
         evaluateHttps(page, httpTrace),
         evaluateHttpRedirect(httpTrace),

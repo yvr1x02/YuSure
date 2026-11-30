@@ -6,7 +6,7 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - ogni nuova pagina entra nel controllo di accessibilità con axe (WCAG 2.2 AA) nello stesso commit che la aggiunge;
 - ogni controllo nuovo ha test unitari sui casi ok, attenzione, problema e non verificato.
 
-**Milestone attiva:** M5
+**Milestone attiva:** M7
 
 ## M0 — Fondamenta (completata il 2026-11-25)
 
@@ -174,20 +174,48 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - Pulizia dopo la prima serie di prove, fatta dall'utente: report di prova e richieste cancellati dal database preview. Da cancellare: il report di `yusure.vercel.app/non-esiste` fatto sull'anteprima di `37c22a2`.
 
 **Da verificare dopo il merge di M5:**
-- La CI sul push in `main` della merge finisce verde.
-- `PAGESPEED_API_KEY` per Production: il deploy della merge è il primo che la usa (creata il 2026-11-30 alle 10:21, prima del deploy).
-- In produzione una scansione nuova si apre subito, si completa da sola con Performance, Lighthouse e il totale, e nei log c'è `[pagespeed] done in …` ben sotto i 120 secondi.
-- `/come-funziona` in produzione senza "(in arrivo)".
-- Un report v2 di produzione (per esempio `/report/3QszJtsNaoQcAgdmNRqMuA`, `www.w3.org` del 2026-11-30) mostra la nota sul catalogo precedente, e la cache non lo riapre: una scansione di `www.w3.org` ne fa una nuova.
+- La CI sul push in `main` della merge finisce verde. *Verificato il 2026-11-30: run 46401504797 del push di `559f0a9` (merge della PR #10) verde in 1 min 36 s.*
+- *La merge non ha creato il deploy di produzione: per `559f0a9` Vercel non ha pubblicato nessuno stato su GitHub e nessun deploy (per M3 e M4 era arrivato entro 2–5 minuti). Il "Redeploy" dell'utente non ha spostato `yusure.vercel.app`. Il deploy di produzione di `559f0a9` è stato creato da Claude dalle API di Vercel, con il via dell'utente (`dpl_RoWiHWsx7gPoHy3RDMM4exDkj95L`); alle 11:25 UTC l'alias `yusure.vercel.app` punta a quel deploy. Il codice di `559f0a9` è identico a `4d1451b` (stesso tree `8fb6e0e`). Voce in M7.*
+- `PAGESPEED_API_KEY` per Production: il deploy della merge è il primo che la usa (creata il 2026-11-30 alle 10:21, prima del deploy). *Verificato il 2026-11-30 con la scansione sotto: PageSpeed risponde in produzione.*
+- In produzione una scansione nuova si apre subito, si completa da sola con Performance, Lighthouse e il totale, e nei log c'è `[pagespeed] done in …` ben sotto i 120 secondi. *Verificato il 2026-11-30: scansione dalla Home di `anime-tracker-three.vercel.app` (analizzato in produzione solo il 2026-11-26), report `/report/y2qTG3pr-w0cks5CE4cyqQ` aperto subito con l'attesa e completato da solo; log `[pagespeed] done in 23.7 s`, funzione intera 27,4 s. Sicurezza 94, Performance 90 (laboratorio, LCP 3,2 s attenzione, INP non verificato, TBT 110 ms), SEO 40 (tetto per `robots.txt`), Accessibilità 100 (media 100/100), totale 80, che torna a mano. Nei log solo l'avviso SSL di `pg`.*
+- `/come-funziona` in produzione senza "(in arrivo)". *Verificato il 2026-11-30: "Velocità:" senza "(in arrivo)", nessun "(in arrivo)" nella pagina.*
+- Un report v2 di produzione (per esempio `/report/3QszJtsNaoQcAgdmNRqMuA`, `www.w3.org` del 2026-11-30) mostra la nota sul catalogo precedente, e la cache non lo riapre: una scansione di `www.w3.org` ne fa una nuova. *Verificato il 2026-11-30: il report v2 mostra la nota e offre subito "Rifai la scansione"; la scansione di `www.w3.org` dalla Home apre un report nuovo (`/report/mXVGbIRsyLVUVvjKykRPeA`), log `[pagespeed] done in 9.8 s`.*
 
-## M6 — Passata di stile
+## M6 — Passata di stile (completata il 2026-11-30)
 
-- Revisione dell'aspetto di Home, Report e Come funziona rispetto a `docs/DESIGN.md`.
+- Revisione dell'aspetto di Home, Report e Come funziona rispetto a `docs/DESIGN.md`. Difetti visti negli screenshot di Carbone (2026-11-30):
+  - "Copia link" va a capo su due righe a 1280 px, schiacciato dalla frase accanto;
+  - a 375 px l'indirizzo analizzato si spezza dentro una parola ("h / ttps://…"): deve andare a capo solo nei punti naturali, cioè dopo lo schema, tra le parti del dominio e tra i segmenti del percorso, mai dentro una parola;
+  - mancano i numeri di capitolo delle sezioni (01 Sicurezza … 04 Accessibilità) e la barra del punteggio.
 - Barra del punteggio prevista in `docs/DESIGN.md` ("Movimento"): sotto il numero fermo, si riempie una volta in 700 ms (`--duration-reveal`); con `prefers-reduced-motion` niente riempimento animato.
 - Stati di caricamento, errori e casi limite curati.
-- Firma "Un progetto di Yuri Impellizzeri" in fondo al report, con link al portfolio, senza invito a proporre lavori (ADR-0003).
+- Firma "Un progetto di Yuri Impellizzeri" in fondo al report, senza invito a proporre lavori (ADR-0003). Per ora il link porta al profilo GitHub: il passaggio al portfolio è in M7.
 - Nuova palette, da decidere insieme partendo dai colori di stato; poi aggiornare `docs/DESIGN.md`.
-- Sfondo dinamico a tutta pagina con codice che si scrive: in Home gli header di risposta reali di YuSure; durante la scansione le richieste e le risposte del sito analizzato; nel report si ferma o resta appena visibile. Vincoli: pulsante di pausa (WCAG 2.2.2), fermo con `prefers-reduced-motion`, contrasto del testo misurato con lo sfondo attivo, prestazioni misurate con la CPU rallentata 4×. Cambia la direzione visiva approvata (`docs/DESIGN.md`, "Movimento"): va aggiornata prima di scriverlo.
+- Sfondo a campo di punti (deciso il 2026-11-30, `docs/DESIGN.md`, "Lo sfondo"): una matrice regolare di punti piccoli a tutta pagina, attraversata da onde lente; dove l'onda è più alta alcuni punti si accendono nel colore d'accento. Regole:
+  - è decorazione, non dati: niente che sembri avanzamento o percentuale; unico legame con gli eventi veri, un'onda all'invio della scansione e una all'arrivo dei risultati;
+  - resta sotto tutto, anche sotto "L'attesa", che non cambia;
+  - contrasto: il testo supera AA misurato sul punto più acceso dello sfondo; sotto la colonna del testo i punti restano nei colori misurati, e si schiariscono solo nei margini laterali (cambiato il 2026-11-30 al posto dell'attenuazione nel report);
+  - prestazioni: canvas unico, al massimo 30 fps, `devicePixelRatio` limitato a 2, fermo con la scheda nascosta e fuori dallo schermo; misurate con la CPU rallentata 4×, in Home e nel report;
+  - pausa: pulsante visibile e raggiungibile da tastiera (WCAG 2.2.2), con la scelta ricordata nel browser; con `prefers-reduced-motion` un solo fotogramma fermo;
+  - su telefono la densità dei punti cala.
+
+- Riepilogo "Cosa fare" in cima al report (deciso il 2026-11-30): una frase su cosa va bene e cosa no, poi al massimo tre cose da fare in ordine, ognuna con chi se ne occupa e quanto lavoro serve. Calcolato, mai scritto da un modello (`src/lib/checks/summary.ts`): problemi prima, poi attenzioni non "Consigliato", per peso nella sezione per peso della sezione; i controlli che si sistemano nello stesso punto contano una volta; i non verificati non diventano mai priorità, si contano. Testi in `ACTIONS` nel catalogo. Sostituisce il riquadro "Da sistemare subito".
+- Revisione dello stile approvata il 2026-11-30 (dagli screenshot): punteggio complessivo più grande e sezioni come schede compatte che portano alla sezione; nelle sezioni prima problemi e attenzioni, gli "Ok" raccolti in una riga chiudibile; colonna dell'esito più stretta; "Dettagli tecnici" come pulsante grigio invece di link viola; più aria tra fotogrammi e punteggio della Performance; Home con le quattro aree controllate e un'anteprima del report; pulsante dello sfondo con icona; un segno per il nome; onde dello sfondo in diagonale e sfumatura ai lati più larga.
+
+- Segno "YuSure?" nell'intestazione (deciso il 2026-11-30): punto interrogativo in `fill-accent` con il punto quadrato come un punto acceso dello sfondo; solo nel segno, nel testo resta "YuSure".
+- Fotogrammi della Performance: si mostrano solo quelli in cui la pagina cambia (stessi byte = stessa immagine); se è comparsa tutta al primo, un solo fotogramma con la frase "è comparsa tutta a … s e poi non è più cambiata".
+- Prestazioni dello sfondo, stima del 2026-11-30: il calcolo dei punti a 1920×1080 (8.040 punti) costa 0,3 ms per fotogramma in Node; con la CPU rallentata 4× e il disegno sul canvas resta da misurare nel browser (DevTools → Performance, CPU 4×, Home e report): ogni fotogramma deve restare sotto i 33 ms.
+
+
+**Verifiche del 2026-11-30 su M6 (branch `m6`):**
+- Su una copia del repository in Linux (dipendenze reinstallate), con Postgres in locale (19 beta, non il 18 di Neon): lint e typecheck puliti; Vitest 677 su 677, compresi i test sul database; build con `/` statica e `/report/[id]` in Partial Prerender.
+- e2e non eseguiti: il browser di Playwright non si scarica da quell'ambiente. Due e2e aggiornati per aprire la riga dei controlli superati; si verificano con la CI della PR.
+- Prestazioni dello sfondo misurate dall'utente in Chrome, DevTools → Performance, CPU rallentata 4×, in Home e nel report: fotogrammi sotto i 33 ms.
+- Stati limite coperti dagli e2e esistenti (report in attesa, interrotto, pagina 404, report non trovato) e dai test unitari del riepilogo e delle sezioni.
+
+**Da verificare dopo il merge di M6:**
+- La CI della PR e quella del push in `main` finiscono verdi, e2e con axe compresi.
+- Il deploy di produzione parte dalla merge (per M5 non era partito: vedi M7) e `yusure.vercel.app` mostra il tema Carbone, lo sfondo a punti, il segno "YuSure?" e il riepilogo "Cosa fare" su un report nuovo.
 
 **Da decidere prima di M7:** una CSP con `'unsafe-inline'` negli script diventa "attenzione" (da migliorare) invece di "ok"? Oggi il controllo guarda solo se la CSP c'è, mentre securityheaders.com penalizza `'unsafe-inline'`.
 
@@ -198,6 +226,7 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - Su alcuni di quei siti, confronto dei risultati con securityheaders.com e PageSpeed Insights, con le differenze spiegate.
 - Miglioramento possibile: CSP di YuSure con un nonce generato da `proxy.ts`, senza `'unsafe-inline'` negli script. Costi: tutte le pagine dinamiche, niente cache CDN per l'HTML, incompatibile con il Partial Prerendering, quindi va rivista ADR-0004.
 - README finale con screenshot, link alla produzione e il racconto della protezione SSRF.
+- Capire perché la merge di M5 (`559f0a9`) non ha creato il deploy di produzione, a partire dal Production Branch in Settings → Git del progetto Vercel; finché non è chiaro, dopo ogni merge controllare che `yusure.vercel.app` punti al deploy nuovo.
 - `sslmode=verify-full` nelle stringhe di connessione, prima di aggiornare `pg` alla versione maggiore successiva (ADR-0001).
 - SEO di YuSure stesso, emersa dalla prova di M4: title più lungo di "YuSure", `robots.txt`, sitemap, canonical, Open Graph e dati strutturati (JSON-LD).
 - Prova su un sito reale costruito nel browser (React o Vue senza SSR): in M4 il riconoscimento è coperto solo dai test su pagine di prova.
@@ -205,6 +234,6 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 ## Dopo la v1
 
 - Inglese.
-- PDF del report.
+- PDF del report, con uno stile di stampa chiaro (il sito è solo scuro dalla v1, M6).
 - Confronto con una scansione precedente dello stesso dominio.
 - Passare dai Cron Jobs di Vercel a Vercel Schedules quando escono dalla beta (Vercel definisce i Cron Jobs "legacy").

@@ -10,7 +10,7 @@ import type { CheckResult } from "./result";
 const MAX_LISTED = 10;
 // Images and links: 1–2 missing is a warning, from 3 a problem (decided in M4).
 const PROBLEM_FROM = 3;
-const NOT_FIELDS = new Set(["hidden", "submit", "button", "reset", "image"]);
+export const NOT_FIELDS = new Set(["hidden", "submit", "button", "reset", "image"]);
 
 const clean = (text: string | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
 

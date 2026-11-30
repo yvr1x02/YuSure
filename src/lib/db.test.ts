@@ -75,9 +75,10 @@ describe.skipIf(!database)("database (TEST_DATABASE_URL)", () => {
       // Running until PageSpeed completes it (ADR-0003).
       expect(saved).toEqual({ id, report, scores: scoresOf(report.results), catalogVersion: CATALOG_VERSION, status: "running" });
 
-      // The status of an error page comes back with the report.
-      const errorPage = await findScan(await saveScan(menu, { ...report, errorStatus: 404 }));
-      expect(errorPage?.report.errorStatus).toBe(404);
+      // The status of an error page and the outline come back with the report.
+      const outline = { url: "https://esempio.it/menu", status: 404, htmlBytes: 120, headers: {}, clientRendered: false, headings: [] };
+      const errorPage = await findScan(await saveScan(menu, { ...report, errorStatus: 404, outline }));
+      expect(errorPage?.report).toMatchObject({ errorStatus: 404, outline });
 
       const { rows } = await pool.query("select cache_key, domain, status, checks from scans where id = $1", [id]);
       expect(rows[0]).toMatchObject({ cache_key: "esempio.it/menu", domain: "esempio.it", status: "running" });

@@ -1,20 +1,27 @@
 @import "tailwindcss";
 
-/* Raw values (docs/DESIGN.md). Plain properties, not theme tokens, so no utility
-   exists for them: components can only reach a colour through its role below. */
+/* Raw values of the Carbone palette (docs/DESIGN.md). Plain properties, not theme tokens, so
+   no utility exists for them: components can only reach a colour through its role below. */
 :root {
-  --ivory: #f5f1e9;
-  --sand: #e4d9c9;
-  --sand-deep: #d6c8b4;
-  --umber-900: #28231f;
-  --umber-700: #5b524a;
-  --umber-600: #6e665e;
-  --copper-300: #cf946d;
-  --copper-400: #c4875f;
-  --copper-800: #7e4c30;
-  --green-700: #3d6b45;
-  --ochre-700: #875a12;
-  --brick-600: #a1121c;
+  color-scheme: dark;
+
+  --carbon-950: #111214;
+  --carbon-900: #1b1c1f;
+  --carbon-850: #26272c;
+  --carbon-800: #323439;
+  --carbon-600: #6e7178;
+  --carbon-400: #8f9297;
+  --carbon-300: #a8aaae;
+  --carbon-100: #e8e8e6;
+  --violet-950: #120f1f;
+  --violet-900: #2b2148;
+  --violet-400: #9d8ff0;
+  --violet-350: #b0a5f4;
+  --violet-300: #b8adf7;
+  --green-400: #6cc59a;
+  --amber-400: #e3a64f;
+  --rose-300: #ff8f94;
+  --steel-300: #8fb3d4;
 
   --duration-hover: 160ms;
   --duration-unhover: 220ms;
@@ -26,21 +33,22 @@
 
 @theme {
   --color-*: initial;
-  --color-surface: var(--ivory);
-  --color-surface-raised: var(--sand);
-  --color-ink: var(--umber-900);
-  --color-ink-muted: var(--umber-700);
-  --color-ink-subtle: var(--umber-600);
-  --color-ink-accent: var(--copper-800);
-  --color-fill-accent: var(--copper-400);
-  --color-fill-accent-hover: var(--copper-300);
-  --color-edge-subtle: var(--sand-deep);
-  --color-edge: var(--umber-700);
-  --color-focus-ring: var(--umber-900);
-  --color-status-ok: var(--green-700);
-  --color-status-warn: var(--ochre-700);
-  --color-status-bad: var(--brick-600);
-  --color-status-unknown: var(--umber-600);
+  --color-surface: var(--carbon-950);
+  --color-surface-raised: var(--carbon-900);
+  --color-ink: var(--carbon-100);
+  --color-ink-muted: var(--carbon-300);
+  --color-ink-subtle: var(--carbon-400);
+  --color-ink-accent: var(--violet-300);
+  --color-fill-accent: var(--violet-400);
+  --color-fill-accent-hover: var(--violet-350);
+  --color-on-accent: var(--violet-950);
+  --color-edge-subtle: var(--carbon-800);
+  --color-edge: var(--carbon-600);
+  --color-focus-ring: var(--carbon-100);
+  --color-status-ok: var(--green-400);
+  --color-status-warn: var(--amber-400);
+  --color-status-bad: var(--rose-300);
+  --color-status-unknown: var(--steel-300);
 
   --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
@@ -56,13 +64,23 @@
   --container-text: 68ch;
 }
 
+/* The dot field (docs/DESIGN.md, "Lo sfondo"): no utility uses these, the canvas reads them, so always emitted. */
+@theme static {
+  --color-dot: var(--carbon-850);
+  --color-dot-lit: var(--violet-900);
+  /* Only in the side margins, never under text: see brightnessAt in src/lib/dot-field.ts. */
+  --color-dot-bright: var(--carbon-100);
+  --color-dot-lit-bright: var(--violet-400);
+}
+
 @layer base {
   html {
     background-color: var(--color-surface);
   }
 
   body {
-    @apply bg-surface font-sans text-ink antialiased;
+    /* No background of its own: the html one shows, and the dot field (z-index -1) sits on it. */
+    @apply font-sans text-ink antialiased;
   }
 
   :focus-visible {
@@ -71,8 +89,54 @@
   }
 }
 
+/* The waiting screens and the score bar (docs/DESIGN.md, "Movimento"): opacity and transform only. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes pulse-slow {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@layer components {
+  .reveal {
+    animation: reveal var(--duration-reveal) var(--ease-reveal) both;
+  }
+
+  .bar-fill {
+    transform-origin: left;
+    animation: fill var(--duration-reveal) var(--ease-reveal) both;
+  }
+
+  .pulse-slow {
+    animation: pulse-slow 2.4s var(--ease-state) infinite;
+  }
+
+  /* The pause button of the waiting panel (WCAG 2.2.2). */
+  [data-paused="true"] * {
+    animation-play-state: paused !important;
+  }
+}
+
 /* Reduced motion: nothing travels or pulses, everything is one short cross-fade. */
 @media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .bar-fill,
+  .pulse-slow {
+    animation: none !important;
+  }
+
   *,
   ::before,
   ::after {

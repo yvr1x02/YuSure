@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { CopyLinkButton } from "@/components/copy-link-button";
+import { ArrivalWave } from "@/components/dot-field";
 import { RefreshWhilePending } from "@/components/refresh-while-pending";
 import { RescanForm } from "@/components/rescan-form";
 import { ScanReport } from "@/components/scan-report";
@@ -36,7 +37,7 @@ export default function ReportPage({ params }: PageProps<"/report/[id]">) {
 async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
   const { saved, pendingUntil, rescanFrom } = await loadReport((await params).id);
   const actions = (
-    <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
       <CopyLinkButton />
       {rescanFrom ? (
         <p className="max-w-text text-ink-muted">{fillText(REPORT_TEXTS.rescanLater, { date: dateFormat.format(rescanFrom) })}</p>
@@ -55,7 +56,7 @@ async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
         pending={pendingUntil !== undefined}
         actions={actions}
       />
-      {pendingUntil && <RefreshWhilePending until={pendingUntil.toISOString()} />}
+      {pendingUntil ? <RefreshWhilePending until={pendingUntil.toISOString()} /> : <ArrivalWave />}
     </>
   );
 }

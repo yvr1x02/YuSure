@@ -9,7 +9,7 @@ import type { CheckResult } from "./result";
 
 type FieldMetric = { percentile?: unknown };
 type LoadingExperience = { origin_fallback?: unknown; metrics?: Record<string, FieldMetric | undefined> };
-type AuditDetails = { items?: { node?: { snippet?: unknown } }[] };
+type AuditDetails = { items?: { node?: { snippet?: unknown }; timing?: unknown; data?: unknown }[] };
 type Audit = {
   title?: unknown;
   score?: unknown;
@@ -37,7 +37,12 @@ export type PageSpeedSummary = {
   accessibility: number | null;
   /** field: real users of this page; origin: of the whole site; lab: Google's simulated phone. */
   data?: "field" | "origin" | "lab";
+  /** Lighthouse's frames of the load (screenshot-thumbnails), for the arrival on the report (M6). */
+  frames?: Frame[];
 };
+
+/** A JPEG of the page `timing` ms after the load started. */
+export type Frame = { timing: number; data: string };
 
 export type PageSpeedEvaluation = { results: CheckResult[]; summary: PageSpeedSummary };
 
@@ -48,6 +53,10 @@ const INP_MS = [200, 500] as const;
 const TBT_MS = [200, 600] as const;
 
 const MAX_OPPORTUNITIES = 3;
+// The frames become <img src> in the report: only base64 JPEGs, few and small (8 of up to 35 KB seen on 2026-11-30).
+const MAX_FRAMES = 8;
+const MAX_FRAME_LENGTH = 60_000;
+const JPEG_DATA_URI = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
 // Time saved on these metrics ranks the opportunities: the others are not in milliseconds.
 const SAVINGS_METRICS = ["LCP", "FCP", "TBT"] as const;
 // Lighthouse passes an audit from 0.9.
@@ -99,6 +108,7 @@ export function evaluatePageSpeed(response: PageSpeedResponse): PageSpeedEvaluat
   const audits = lighthouse.audits ?? {};
   const field = fieldTimes(response.loadingExperience);
   const times = field ? fieldResults(field) : labResults(audits);
+  const filmstrip = frames(audits);
 
   return {
     results: [...times, ...opportunities(lighthouse.categories?.performance, audits), ...accessibilityResults(lighthouse.categories?.accessibility, audits)],
@@ -106,6 +116,7 @@ export function evaluatePageSpeed(response: PageSpeedResponse): PageSpeedEvaluat
       performance: categoryScore(lighthouse.categories?.performance),
       accessibility: categoryScore(lighthouse.categories?.accessibility),
       data: field ? (field.origin ? "origin" : "field") : "lab",
+      ...(filmstrip.length > 0 && { frames: filmstrip }),
     },
   };
 }
@@ -158,6 +169,16 @@ function labResults(audits: Record<string, Audit | undefined>): CheckResult[] {
     unverifiedResult("inp", "no_field_data", "Chrome UX Report: nessun dato per questa pagina né per il sito"),
     lab("tbt", "total-blocking-time", TBT_MS, millis),
   ];
+}
+
+/** The frames Lighthouse took while the page loaded, if they are what they claim to be. */
+function frames(audits: Record<string, Audit | undefined>): Frame[] {
+  const items = audits["screenshot-thumbnails"]?.details?.items ?? [];
+  return items
+    .flatMap(({ timing, data }) =>
+      isNumber(timing) && typeof data === "string" && data.length <= MAX_FRAME_LENGTH && JPEG_DATA_URI.test(data) ? [{ timing, data }] : [],
+    )
+    .slice(0, MAX_FRAMES);
 }
 
 /** The failing audits that would save the most time, at most 3. */

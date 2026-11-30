@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { scan, type ScanState } from "@/app/actions";
+import { waveFrom } from "@/components/scan-form";
 import { REPORT_TEXTS } from "@/lib/checks/catalog";
 
 /** "Rifai la scansione": the same action as the Home form, so the cache and the limits apply too. */
@@ -14,7 +15,7 @@ export function RescanForm({ address }: { address: string }) {
   else if (state.status === "error") message = state.message;
 
   return (
-    <form action={formAction} className="flex flex-col gap-2">
+    <form action={formAction} onSubmit={(event) => waveFrom(event.nativeEvent)} className="flex flex-col gap-2">
       <input type="hidden" name="url" value={address} />
       <button
         type="submit"

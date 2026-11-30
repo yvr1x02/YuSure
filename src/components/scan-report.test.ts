@@ -10,7 +10,7 @@ import originField from "@/lib/checks/pagespeed-fixtures/wai-demo-origin-field.j
 import type { ScanReport as Report } from "@/lib/checks/scan";
 import { scoresOf } from "@/lib/checks/score";
 
-import { ScanReport } from "./scan-report";
+import { changedFrames, ScanReport } from "./scan-report";
 
 const report: Report = {
   url: "https://esempio.it/menu",
@@ -53,7 +53,7 @@ describe("ScanReport", () => {
     expect(text).toContain("Punteggio parziale");
   });
 
-  it("lists the problems first, by weight, linking to each result", () => {
+  it("lists what to do first, by weight, once per fix, linking to each result", () => {
     const withProblems = render({
       ...report,
       results: [
@@ -62,14 +62,17 @@ describe("ScanReport", () => {
         { id: "https", outcome: "problem", found: [] },
       ],
     });
-    const summary = withProblems.slice(withProblems.indexOf("Da sistemare subito"), withProblems.indexOf("Sicurezza"));
-    expect([...summary.matchAll(/href="#check-(\w+)"/g)].map((m) => m[1])).toEqual(["https", "httpRedirect"]);
+    const summary = withProblems.slice(withProblems.indexOf("Cosa fare"), withProblems.indexOf('id="section-'));
+    // httpRedirect is fixed where https is: it counts once (summary.ts).
+    expect([...summary.matchAll(/href="#check-(\w+)"/g)].map((m) => m[1])).toEqual(["https", "mixedContent"]);
+    expect(summary).toContain("Dal pannello dell&#x27;hosting");
+    expect(summary).toContain("Pochi minuti");
     expect(withProblems).toContain('id="check-https"');
   });
 
   it("has no summary without problems, and no score without checks that ran", () => {
     const empty = render({ ...report, results: [{ id: "https", outcome: "unverified", reason: "timeout", found: [] }] });
-    expect(empty).not.toContain("Da sistemare subito");
+    expect(empty).not.toContain("Cosa fare");
     expect(empty).toContain("Punteggio non disponibile: troppi controlli non si sono potuti eseguire (1 su 1)");
     expect(empty).not.toContain("Buono");
   });
@@ -106,7 +109,8 @@ describe("ScanReport", () => {
         { id: "imageAlt", outcome: "warning", found: [] },
       ],
     });
-    const sections = [...full.matchAll(/<h2 id="section-(\w+)"[^>]*>([^<]+)</g)].map((m) => [m[1], m[2]]);
+    // The chapter number ("01") sits in its own hidden span before the name.
+    const sections = [...full.matchAll(/<h2 id="section-(\w+)"[\s\S]*?<\/span>([^<]+)</g)].map((m) => [m[1], m[2]]);
     expect(sections).toEqual([
       ["security", "Sicurezza"],
       ["seo", "SEO"],
@@ -115,7 +119,7 @@ describe("ScanReport", () => {
     const seo = full.slice(full.indexOf('id="section-seo"'), full.indexOf('id="section-accessibility"'));
     expect(seo).toContain('id="check-viewport"');
     // Of the SEO checks in the report, title 18 ok and viewport 18 a problem: 18 out of 36.
-    expect(seo).toContain('font-extrabold">50</span>');
+    expect(seo).toMatch(/font-extrabold[^"]*">50<\/span>/);
   });
 
   it("shows only the sections a report has: one of catalog v1 has security alone", () => {
@@ -133,7 +137,7 @@ describe("ScanReport", () => {
         { id: "formLabels", outcome: "problem", found: [] },
       ],
     });
-    const summary = urgent.slice(urgent.indexOf("Da sistemare subito"), urgent.indexOf('id="section-'));
+    const summary = urgent.slice(urgent.indexOf("Cosa fare"), urgent.indexOf('id="section-'));
     expect([...summary.matchAll(/href="#check-(\w+)"/g)].map((m) => m[1])).toEqual(["formLabels", "noindex", "httpRedirect"]);
   });
 
@@ -154,7 +158,7 @@ describe("ScanReport", () => {
         { id: "hsts", outcome: "warning", found: [] },
       ],
     });
-    const items = [...labelled.matchAll(/<li id="check-(\w+)"[\s\S]*?<\/li>/g)].map((m) => [m[1], m[0].includes(">Consigliato<")]);
+    const items = [...labelled.matchAll(/<li id="check-(\w+)"[\s\S]*?<\/li>/g)].map((m) => [m[1], m[0].includes("Consigliato<")]);
     expect(items).toEqual([
       ["csp", true],
       ["hsts", false],
@@ -177,7 +181,9 @@ describe("ScanReport", () => {
   });
 
   it("keeps technical details in a native disclosure", () => {
-    expect(html.match(/<details/g)).toHaveLength(4);
+    // One per result, plus the line that folds the checks that passed.
+    expect(html.match(/<summary[^>]*>Dettagli tecnici/g)).toHaveLength(4);
+    expect(text).toContain("2 controlli superati");
     expect(text).toContain("http://esempio.it/menu → 200");
   });
 });
@@ -204,9 +210,10 @@ describe("ScanReport with PageSpeed (M5)", () => {
     expect(pendingText).toContain("Google sta misurando la pagina");
     expect(pendingText).toContain("Google sta ancora controllando la pagina: il punteggio può cambiare.");
     expect(pendingText).not.toContain("Punteggio complessivo");
-    // Performance sits between Sicurezza and Accessibilità.
-    expect(pendingText.indexOf("Sicurezza")).toBeLessThan(pendingText.indexOf("Performance"));
-    expect(pendingText.indexOf("Performance")).toBeLessThan(pendingText.indexOf("Accessibilità"));
+    // Performance sits between Sicurezza and Accessibilità (the summary above names sections too).
+    expect(markup.indexOf('id="section-security"')).toBeLessThan(markup.indexOf('id="section-performance"'));
+    expect(markup.indexOf('id="section-performance"')).toBeLessThan(markup.indexOf('id="section-accessibility"'));
+    expect(pendingText).toContain("La velocità si sta ancora misurando");
   });
 
   it("once complete: performance from Lighthouse, real users' note, total and the accessibility mean", () => {
@@ -217,6 +224,42 @@ describe("ScanReport with PageSpeed (M5)", () => {
     // Lighthouse 50, HTML checks 65 (form labels lost 35).
     expect(text).toContain("Il punteggio è la media fra quello di Lighthouse (50) e quello dei controlli di YuSure sull'HTML (65).");
     expect(text).toContain("Alcuni testi si distinguono poco dallo sfondo");
+  });
+
+  it("while waiting, draws the page from its outline and says what Google does, without percentages", () => {
+    const outline = {
+      url: "https://esempio.it/menu",
+      status: 200,
+      htmlBytes: 5120,
+      headers: { contentType: "text/html", server: "nginx" },
+      clientRendered: false,
+      title: "Trattoria da Mario",
+      headings: [{ level: 1 as const, text: "Cucina toscana" }, { level: 2 as const, text: "Il menu" }],
+      counts: { images: 3, links: 12, buttons: 1, fields: 2, scripts: 4, stylesheets: 1 },
+    };
+    const markup = renderToStaticMarkup(
+      createElement(ScanReport, { report: { ...firstPhase, outline }, scores: scoresOf(firstPhase.results), pending: true }),
+    );
+    const waiting = markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+    for (const text of ["Trattoria da Mario", "Cucina toscana", "Il menu", "3 immagini · 12 link", "nginx", "Rallenta il processore di 4 volte"]) {
+      expect(waiting).toContain(text);
+    }
+    expect(waiting).toContain("Metti in pausa l'animazione");
+    expect(waiting).not.toMatch(/\d+ ?%/);
+  });
+
+  it("on arrival shows Lighthouse's frames with their time, then the score bar", () => {
+    const frames = [500, 1000].map((timing) => ({ timing, data: `data:image/jpeg;base64,${timing}` }));
+    const { results, summary } = evaluatePageSpeed(labOnly);
+    const all = [...firstPhase.results, ...results];
+    const markup = renderToStaticMarkup(
+      createElement(ScanReport, { report: { ...firstPhase, results: all }, scores: scoresOf(all, summary), pagespeed: { ...summary, frames } }),
+    );
+    expect(markup).toContain('alt="La pagina dopo 0,5 s"');
+    expect(markup).toContain('alt="La pagina dopo 1,0 s"');
+    // Every score has its bar; the performance one waits for the frames.
+    expect(markup.match(/class="bar-fill/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(markup).toContain("animation-delay:540ms");
   });
 
   it("says at the top when the page is the site's error page", () => {
@@ -247,5 +290,27 @@ describe("ScanReport with PageSpeed (M5)", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual(expect.arrayContaining(["check-opportunity-cache-insight", "check-opportunity-unminified-css"]));
     expect(text).toContain("Minimizza CSS");
+  });
+});
+
+describe("Signature", () => {
+  it("ends the report with a neutral signature, without inviting to propose work", () => {
+    expect(html).toContain('href="https://github.com/yvr1x02"');
+    expect(text).toContain("Un progetto di Yuri Impellizzeri");
+    expect(text).not.toMatch(/contattami|preventivo/i);
+  });
+});
+
+describe("Filmstrip", () => {
+  it("keeps only the frames where the page changed", () => {
+    const frames = [
+      { timing: 400, data: "a" },
+      { timing: 800, data: "a" },
+      { timing: 1200, data: "b" },
+      { timing: 1600, data: "b" },
+      { timing: 2000, data: "c" },
+    ];
+    expect(changedFrames(frames).map((f) => f.timing)).toEqual([400, 1200, 2000]);
+    expect(changedFrames(frames.slice(0, 2))).toHaveLength(1);
   });
 });

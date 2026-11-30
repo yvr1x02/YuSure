@@ -1,11 +1,17 @@
 import { Fragment, type ReactNode } from "react";
 
+import { PageSkeleton } from "@/components/page-outline";
+import { WaitingPanel } from "@/components/waiting-panel";
+
 import {
   CHECKS,
   ERROR_MESSAGES,
   fillText,
   OUTCOME_LABELS,
   CATALOG_VERSION,
+  EFFORT_LABELS,
+  SUMMARY_TEXTS,
+  WHO_LABELS,
   ERROR_PAGE_NOTE,
   READ_OVER_HTTP_NOTE,
   RECOMMENDED_LABEL,
@@ -13,16 +19,17 @@ import {
   SCORE_TEXTS,
   SECTION_LABELS,
   VERDICT_LABELS,
+  WAIT_TEXTS,
   type CheckDefinition,
   type Outcome,
   type Section,
 } from "@/lib/checks/catalog";
-import type { PageSpeedSummary } from "@/lib/checks/pagespeed";
+import type { Frame, PageSpeedSummary } from "@/lib/checks/pagespeed";
 import type { CheckResult } from "@/lib/checks/result";
 import type { ScanReport as Report } from "@/lib/checks/scan";
+import { summarize, type Summary } from "@/lib/checks/summary";
 import {
   isRecommended,
-  SECTION_WEIGHTS,
   sectionScore,
   totalScore,
   verdict,
@@ -66,8 +73,6 @@ export function ScanReport({
 }) {
   const url = new URL(report.url);
   // Weights add up to 100 inside each section: across sections, the section's own weight counts too.
-  const importance = (r: CheckResult) => CHECKS[r.id].weight * SECTION_WEIGHTS[CHECKS[r.id].section];
-  const urgent = report.results.filter((r) => r.outcome === "problem").sort((a, b) => importance(b) - importance(a));
   // Sections with a saved score, in report order. Reports before catalog v3 have no performance.
   const sections = (["security", "performance", "seo", "accessibility"] as const).flatMap((section) => {
     const score = scores[section];
@@ -86,7 +91,7 @@ export function ScanReport({
         </h1>
         <p className="text-ink-muted">
           Analizzato il {scannedAtFormat.format(new Date(report.scannedAt))}:{" "}
-          <span className="break-all">{report.url}</span>
+          <BreakableUrl url={report.url} />
         </p>
         {report.errorStatus && (
           <p className="mt-2 max-w-text font-medium">{fillText(ERROR_PAGE_NOTE, { status: String(report.errorStatus) })}</p>
@@ -96,48 +101,221 @@ export function ScanReport({
         {total && (
           <div className="mt-4 flex flex-col gap-1">
             <p className="font-medium">{SCORE_TEXTS.total}</p>
-            <ScoreLine score={total} />
+            <ScoreLine score={total} size="total" />
             {total.partial && <p className="text-ink-muted">{SCORE_TEXTS.partial}</p>}
             <p className="text-sm text-ink-muted">{SCORE_TEXTS.totalExplained}</p>
           </div>
         )}
       </div>
       {actions}
-      {urgent.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-2xl bg-surface-raised p-5">
-          <h2 className="text-xl font-semibold">{SCORE_TEXTS.urgent}</h2>
-          <ul className="flex list-disc flex-col gap-1 pl-5">
-            {urgent.map((result) => (
-              <li key={anchorOf(result)}>
-                <a href={`#${anchorOf(result)}`} className="underline underline-offset-4">
-                  {headlineOf(result)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <ReportSummary
+        summary={summarize(
+          report.results,
+          sections.map(({ section }) => section),
+          pending,
+        )}
+      />
+      <SectionCards sections={sections} pending={pending} />
       {sections.map(({ section, score, results }) => (
         <Fragment key={section}>
-          <ReportSection section={section} score={score} results={results} notes={notesOf(section, report.results, pagespeed, pending)} />
-          {section === "security" && pending && <PendingPerformance />}
+          <ReportSection
+            section={section}
+            score={score}
+            results={results}
+            notes={notesOf(section, report.results, pagespeed, pending)}
+            frames={section === "performance" ? pagespeed?.frames : undefined}
+          />
+          {section === "security" && pending && <PendingPerformance report={report} />}
         </Fragment>
       ))}
+      {/* A neutral signature, no invitation to propose work (ADR-0003, Vercel Hobby). */}
+      <p className="mt-8 border-t border-edge-subtle pt-6 text-sm text-ink-subtle">
+        <a href={REPORT_TEXTS.signatureUrl} className="underline-offset-4 hover:text-ink hover:underline">
+          {REPORT_TEXTS.signature}
+        </a>
+      </p>
     </section>
   );
 }
 
-function PendingPerformance() {
+const CHAPTERS: Record<Section, string> = { security: "01", performance: "02", seo: "03", accessibility: "04" };
+
+/** The four sections at a glance, each a link to its part of the report (decided in M6). */
+function SectionCards({ sections, pending }: { sections: { section: Section; score: Score | Unscored }[]; pending: boolean }) {
+  const all: Section[] = ["security", "performance", "seo", "accessibility"];
+  const shown = all.filter((section) => sections.some((s) => s.section === section) || (pending && section === "performance"));
+  if (shown.length < 2) return null;
   return (
-    <section aria-labelledby="section-performance" className="flex flex-col gap-2">
+    <nav aria-label={REPORT_TEXTS.sectionsNav}>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {shown.map((section) => {
+          const score = sections.find((s) => s.section === section)?.score;
+          const value = score && "value" in score ? score.value : undefined;
+          return (
+            <li key={section}>
+              <a
+                href={`#section-${section}`}
+                className="flex h-full flex-col gap-1 rounded-xl border border-edge-subtle bg-surface p-4 transition-colors hover:border-edge"
+              >
+                <span className="text-sm text-ink-muted">
+                  <span aria-hidden="true" className="tabular-nums">{CHAPTERS[section]} </span>
+                  {SECTION_LABELS[section]}
+                </span>
+                {value !== undefined ? (
+                  <>
+                    <span className="font-display text-3xl font-extrabold tabular-nums">
+                      {value}
+                      <span className="sr-only"> su 100, {VERDICT_LABELS[verdict(value)]}</span>
+                    </span>
+                    <span aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-surface-raised">
+                      <span className={`block h-full ${BAR_COLOR[verdict(value)]}`} style={{ width: `${value}%` }} />
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-sm text-ink-muted">
+                    {pending && section === "performance" ? REPORT_TEXTS.measuring : REPORT_TEXTS.noScore}
+                  </span>
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/** The address, allowed to wrap only after the scheme, between domain parts and path segments. */
+function BreakableUrl({ url }: { url: string }) {
+  const parts = url.split(/(?<=:\/\/|[./?&=])/);
+  return (
+    <span className="[overflow-wrap:normal] [word-break:normal]">
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && <wbr />}
+          {part}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * "Cosa fare" (decided in M6): one sentence on the areas, then at most three things to do, in
+ * order, each with who usually does it and how much work it is. Computed in summary.ts.
+ */
+function ReportSummary({ summary }: { summary: Summary }) {
+  if (!summary.sentence && summary.priorities.length === 0) return null;
+  return (
+    <div aria-labelledby="summary-title" role="region" className="flex flex-col gap-4 rounded-2xl bg-surface-raised p-5 sm:p-6">
+      <div className="flex flex-col gap-1">
+        <h2 id="summary-title" className="text-xl font-semibold">
+          {SUMMARY_TEXTS.title}
+        </h2>
+        {summary.sentence && <p className="max-w-text text-ink-muted">{summary.sentence}</p>}
+        {summary.pending && <p className="max-w-text text-sm text-ink-muted">{SUMMARY_TEXTS.pending}</p>}
+      </div>
+      {summary.priorities.length > 0 ? (
+        <>
+          <p className="sr-only">{SUMMARY_TEXTS.intro}</p>
+          <ol className="flex flex-col gap-3">
+            {summary.priorities.map(({ result, action, section }, index) => {
+              const style = OUTCOME_STYLE[result.outcome];
+              return (
+                <li key={anchorOf(result)} className="grid grid-cols-[1.75rem_1fr] gap-x-3 rounded-xl border border-edge-subtle p-4">
+                  <span aria-hidden="true" className={`font-display text-2xl leading-none font-light ${style.className}`}>
+                    {index + 1}
+                  </span>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <a href={`#${anchorOf(result)}`} className="font-medium underline-offset-4 hover:underline">
+                      {action.title}
+                    </a>
+                    <p className="text-sm text-ink-muted">{action.detail}</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="rounded-md border border-edge px-2 py-0.5">{WHO_LABELS[action.who]}</span>
+                      <span className="rounded-md border border-edge px-2 py-0.5">{EFFORT_LABELS[action.effort]}</span>
+                      <span className={style.className}>
+                        {OUTCOME_LABELS[result.outcome]} · {SECTION_LABELS[section]}
+                      </span>
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      ) : (
+        <p className="font-medium">{SUMMARY_TEXTS.nothingUrgent}</p>
+      )}
+      {summary.rest && <p className="text-sm text-ink-muted">{summary.rest}</p>}
+      {summary.priorities.length > 0 && <p className="text-xs text-ink-subtle">{SUMMARY_TEXTS.estimates}</p>}
+    </div>
+  );
+}
+
+/** The wait for PageSpeed (docs/DESIGN.md, "L'attesa"): the page as YuSure read it, what Google does, the time. */
+function PendingPerformance({ report }: { report: Report }) {
+  return (
+    <section aria-labelledby="section-performance" className="flex flex-col gap-3">
       <h2 id="section-performance" className="text-xl font-semibold">
         {SECTION_LABELS.performance}
       </h2>
       <p role="status" className="max-w-text">
         {SCORE_TEXTS.pagespeedPending}
       </p>
+      <WaitingPanel since={new Date(report.scannedAt).getTime()}>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          {report.outline && <PageSkeleton outline={report.outline} />}
+          <div className="flex flex-col gap-2">
+            <p className="font-medium">{WAIT_TEXTS.googleTitle}</p>
+            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-ink-muted">
+              {WAIT_TEXTS.google.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </WaitingPanel>
     </section>
   );
+}
+
+// Each frame shows up after the previous one; the performance bar fills once the last is there.
+const FRAME_DELAY_MS = 120;
+const seconds = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** How the page appeared on Google's phone (screenshot-thumbnails), in order, with the time of each. */
+function Filmstrip({ frames: all }: { frames: Frame[] }) {
+  const frames = changedFrames(all);
+  const still = frames.length === 1 && all.length > 1;
+  return (
+    <figure className="flex flex-col gap-2">
+      <figcaption className="text-sm text-ink-muted">
+        {still ? fillText(WAIT_TEXTS.framesStill, { seconds: seconds.format(frames[0].timing / 1000) }) : WAIT_TEXTS.framesTitle}
+      </figcaption>
+      <ol className={`grid gap-2 ${still ? "w-1/4 grid-cols-1 sm:w-1/8" : "grid-cols-4 sm:grid-cols-8"}`}>
+        {frames.map((frame, i) => {
+          const at = seconds.format(frame.timing / 1000);
+          return (
+            <li key={frame.timing} className="reveal flex flex-col gap-1" style={{ animationDelay: `${i * FRAME_DELAY_MS}ms` }}>
+              {/* Data URIs checked in pagespeed.ts: next/image would add nothing for a few small JPEGs. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={frame.data} alt={fillText(WAIT_TEXTS.frameAlt, { seconds: at })} className="w-full rounded-md border border-edge-subtle" />
+              <span className="font-mono text-xs text-ink-muted tabular-nums">{at} s</span>
+            </li>
+          );
+        })}
+      </ol>
+    </figure>
+  );
+}
+
+/**
+ * Only the frames where the page changed: a frame identical to the one before says nothing new.
+ * Identical means the same image bytes, as Lighthouse encodes a page that did not change.
+ */
+export function changedFrames(frames: Frame[]): Frame[] {
+  return frames.filter((frame, i) => i === 0 || frame.data !== frames[i - 1].data);
 }
 
 /** Lines under a section's score that say where it comes from (decided in M5). */
@@ -157,13 +335,25 @@ function notesOf(section: Section, results: CheckResult[], pagespeed: PageSpeedS
   return [...(pagespeed.performance !== null ? [SCORE_TEXTS.performanceLighthouse] : []), ...(pagespeed.data ? [data[pagespeed.data]] : [])];
 }
 
-function ScoreLine({ score }: { score: Score }) {
+const BAR_COLOR = { good: "bg-status-ok", improve: "bg-status-warn", critical: "bg-status-bad" } as const;
+
+/** The number stays still; the bar under it fills once (docs/DESIGN.md, "Movimento"). */
+function ScoreLine({ score, barDelayMs = 0, size = "section" }: { score: Score; barDelayMs?: number; size?: "total" | "section" }) {
+  const total = size === "total";
   return (
-    <p className="flex flex-wrap items-baseline gap-x-3">
-      <span className="font-display text-5xl font-extrabold">{score.value}</span>
-      <span className="sr-only"> su 100, </span>
-      <span className="font-display text-2xl font-light">{VERDICT_LABELS[verdict(score.value)]}</span>
-    </p>
+    <div className={`flex flex-col gap-2 ${total ? "max-w-md" : "max-w-xs"}`}>
+      <p className="flex flex-wrap items-baseline gap-x-3">
+        <span className={`font-display font-extrabold tabular-nums ${total ? "text-7xl sm:text-8xl" : "text-4xl"}`}>{score.value}</span>
+        <span className="sr-only"> su 100, </span>
+        <span className={`font-display font-light ${total ? "text-3xl" : "text-xl"}`}>{VERDICT_LABELS[verdict(score.value)]}</span>
+      </p>
+      <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-surface-raised">
+        <div
+          className={`bar-fill h-full ${BAR_COLOR[verdict(score.value)]}`}
+          style={{ transform: `scaleX(${score.value / 100})`, animationDelay: `${barDelayMs}ms` }}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -172,20 +362,34 @@ function ReportSection({
   score,
   results,
   notes,
+  frames,
 }: {
   section: Section;
   score: Score | Unscored;
   results: CheckResult[];
   notes: string[];
+  frames?: Frame[];
 }) {
+  // What needs work first, then what could not run; the checks that passed fold into one line.
+  const order: Record<Outcome, number> = { problem: 0, warning: 1, unverified: 2, ok: 3 };
+  const toFix = results.filter((r) => r.outcome !== "ok").sort((a, b) => order[a.outcome] - order[b.outcome]);
+  const passed = results.filter((r) => r.outcome === "ok");
   return (
-    <section aria-labelledby={`section-${section}`} className="flex flex-col gap-2">
-      <h2 id={`section-${section}`} className="text-xl font-semibold">
+    <section aria-labelledby={`section-${section}`} className="flex scroll-mt-6 flex-col gap-3 pt-6">
+      <h2 id={`section-${section}`} className="flex items-baseline gap-3 text-2xl font-semibold">
+        <span aria-hidden="true" className="font-display text-3xl font-extralight text-ink-subtle tabular-nums">
+          {CHAPTERS[section]}
+        </span>
         {SECTION_LABELS[section]}
       </h2>
       {"value" in score ? (
         <>
-          <ScoreLine score={score} />
+          {frames && (
+            <div className="mb-4">
+              <Filmstrip frames={frames} />
+            </div>
+          )}
+          <ScoreLine score={score} barDelayMs={frames ? changedFrames(frames).length * FRAME_DELAY_MS + 300 : 0} />
           {score.capped && <p className="max-w-text">{SCORE_TEXTS.capped}</p>}
           {score.partial && <p className="text-ink-muted">{SCORE_TEXTS.partial}</p>}
         </>
@@ -197,11 +401,31 @@ function ReportSection({
           {note}
         </p>
       ))}
-      <ul className="flex flex-col">
-        {results.map((result) => (
-          <ResultItem key={anchorOf(result)} result={result} />
-        ))}
-      </ul>
+      {toFix.length > 0 && (
+        <ul className="mt-2 flex flex-col">
+          {toFix.map((result) => (
+            <ResultItem key={anchorOf(result)} result={result} />
+          ))}
+        </ul>
+      )}
+      {passed.length > 0 && (
+        <details className="group mt-2 border-t border-edge-subtle pt-4">
+          <summary className="flex w-fit cursor-pointer items-center gap-2 font-medium text-status-ok">
+            <span aria-hidden="true" className="inline-flex size-6 items-center justify-center rounded-full border border-current text-sm">
+              ✓
+            </span>
+            {fillText(passed.length === 1 ? REPORT_TEXTS.passedOne : REPORT_TEXTS.passed, { count: String(passed.length) })}
+            <span aria-hidden="true" className="text-ink-subtle transition-transform group-open:rotate-90">
+              ›
+            </span>
+          </summary>
+          <ul className="mt-2 flex flex-col">
+            {passed.map((result) => (
+              <ResultItem key={anchorOf(result)} result={result} />
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
   );
 }
@@ -229,22 +453,22 @@ function ResultItem({ result }: { result: CheckResult }) {
   const explanation = texts ? fillText(texts.explanation, result.values) : result.reason && ERROR_MESSAGES[result.reason];
 
   return (
-    <li id={anchorOf(result)} className="flex scroll-mt-6 flex-col gap-2 border-t border-edge-subtle py-4 sm:flex-row sm:gap-6">
-      <p className={`flex shrink-0 flex-wrap items-center gap-x-2 self-start font-medium sm:w-40 ${style.className}`}>
-        <span
-          aria-hidden="true"
-          className="inline-flex size-6 items-center justify-center rounded-full border border-current text-sm"
-        >
-          {style.icon}
-        </span>
-        {OUTCOME_LABELS[result.outcome]}
-        {isRecommended(result) && <span className="w-full pl-8 text-sm font-normal text-ink-muted">{RECOMMENDED_LABEL}</span>}
-      </p>
+    <li id={anchorOf(result)} className="grid scroll-mt-6 grid-cols-[1.5rem_1fr] gap-x-3 border-t border-edge-subtle py-4">
+      <span
+        aria-hidden="true"
+        className={`mt-0.5 inline-flex size-6 items-center justify-center rounded-full border text-sm ${style.className}`}
+      >
+        {style.icon}
+      </span>
       <div className="flex min-w-0 flex-col gap-1">
+        <p className={`text-sm font-medium ${style.className}`}>
+          {OUTCOME_LABELS[result.outcome]}
+          {isRecommended(result) && <span className="font-normal text-ink-muted"> · {RECOMMENDED_LABEL}</span>}
+        </p>
         <h3 className="font-medium">{headlineOf(result)}</h3>
         {explanation && <p className="text-ink-muted">{explanation}</p>}
         <details className="mt-1">
-          <summary className="w-fit cursor-pointer text-ink-accent underline underline-offset-4">
+          <summary className="w-fit cursor-pointer rounded-md px-2 py-1 -ml-2 text-sm text-ink-subtle transition-colors hover:bg-surface-raised hover:text-ink">
             Dettagli tecnici
           </summary>
           <dl className="mt-2 flex flex-col gap-2 text-sm">
