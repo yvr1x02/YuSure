@@ -222,7 +222,7 @@ function ResultItem({ result }: { result: CheckResult }) {
   const check: CheckDefinition = CHECKS[result.id];
   const style = OUTCOME_STYLE[result.outcome];
   const texts = textsOf(result);
-  const explanation = texts ? texts.explanation : result.reason && ERROR_MESSAGES[result.reason];
+  const explanation = texts ? fillText(texts.explanation, result.values) : result.reason && ERROR_MESSAGES[result.reason];
 
   return (
     <li id={anchorOf(result)} className="flex scroll-mt-6 flex-col gap-2 border-t border-edge-subtle py-4 sm:flex-row sm:gap-6">

@@ -219,6 +219,13 @@ describe("ScanReport with PageSpeed (M5)", () => {
     expect(text).toContain("Alcuni testi si distinguono poco dallo sfondo");
   });
 
+  it("fills placeholders in explanations too", () => {
+    expect(complete(pageField).text).toContain("Dopo un tocco o un clic, chi visita vede la reazione entro 101 ms.");
+    const { text } = complete(labOnly);
+    expect(text).toContain("Nel test di Google la pagina è rimasta occupata per 5 ms in tutto");
+    expect(text).not.toMatch(/\{\w+\}/);
+  });
+
   it("without real users' data says the times are from Google's simulated phone", () => {
     const { text } = complete(labOnly);
     expect(text).toContain("Tempi misurati da Google su un telefono simulato");
