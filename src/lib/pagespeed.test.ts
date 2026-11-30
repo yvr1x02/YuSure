@@ -90,7 +90,9 @@ describe("completeWithPageSpeed", () => {
     expect(info).toHaveBeenCalledWith(expect.stringMatching(/^\[pagespeed\] done in \d+\.\d s$/));
     const [id, results, summary, scores, status] = vi.mocked(completeScan).mock.calls[0];
     expect(id).toBe("idDiProva");
-    expect(results[0]).toEqual(report.results[0]);
+    // An HTML check Lighthouse repeated on the finished page takes its outcome, and says so (M7).
+    expect(results[0]).toMatchObject({ id: report.results[0].id, outcome: "ok" });
+    expect(results[0].found[0]).toMatch(/^Lighthouse, sulla pagina finita/);
     expect(results.map((r) => r.id)).toContain("lcp");
     expect(summary).toEqual({ performance: 91, accessibility: 100, data: "lab" });
     expect(scores.performance).toEqual({ value: 91, partial: false });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { evaluatePageSpeed, pageSpeedUnverified, type PageSpeedResponse } from "./pagespeed";
+import { evaluatePageSpeed, pageSpeedUnverified, RENDERED_AUDITS, withRenderedPage, type PageSpeedResponse } from "./pagespeed";
+import type { CheckResult } from "./result";
 import labOnly from "./pagespeed-fixtures/anime-tracker-lab.json";
 import pageField from "./pagespeed-fixtures/w3-org-field.json";
 import originField from "./pagespeed-fixtures/wai-demo-origin-field.json";
@@ -108,9 +109,11 @@ describe("evaluatePageSpeed", () => {
     expect(get("contrast")[0].found[0]).toBe("Elementi con contrasto insufficiente: 2");
     const others = get("lighthouseAccessibility")[0];
     expect(others.outcome).toBe("problem");
-    expect(others.found).toHaveLength(6);
+    // image-alt, label, button-name and link-name correct YuSure's own checks instead (M7).
+    expect(others.found).toHaveLength(3);
     expect(others.found.join()).not.toContain("color-contrast");
-    expect(others.found).toContain("Gli elementi immagine non hanno attributi `[alt]` (image-alt, 33 elementi)");
+    expect(others.found.join()).not.toContain("(image-alt");
+    expect(evaluatePageSpeed(originField as PageSpeedResponse).rendered?.["image-alt"]?.failing).toBe(33);
   });
 
   it("passes contrast and the other audits when nothing fails", () => {
@@ -177,5 +180,52 @@ describe("times shown", () => {
     expect(lcp.values?.value).toBe("più di 2,5 s");
     audit.numericValue = 2600;
     expect(evaluatePageSpeed(fixture).results.find((r) => r.id === "lcp")!.values?.value).toBe("2,6 s");
+  });
+});
+
+describe("withRenderedPage (M7)", () => {
+  const html = (id: CheckResult["id"], outcome: CheckResult["outcome"], found = ["3 su 42"]): CheckResult => ({ id, outcome, found });
+
+  it("takes Lighthouse's outcome when it checked the same thing on the finished page", () => {
+    // A carousel's arrows get their aria-label from JavaScript: missing in the HTML, there for visitors.
+    const [names] = withRenderedPage([html("accessibleNames", "problem", ["8 su 301"])], {
+      "button-name": { failing: 0, snippets: [] },
+      "link-name": { failing: 0, snippets: [] },
+    });
+    expect(names.outcome).toBe("ok");
+    expect(names.found[0]).toBe("Lighthouse, sulla pagina finita (button-name, link-name): superato");
+    expect(names.found).toContain("HTML letto da YuSure: 8 su 301");
+  });
+
+  it("reports what Lighthouse finds failing even when the HTML looked fine", () => {
+    const [images] = withRenderedPage([html("imageAlt", "ok", ["0 su 10"])], { "image-alt": { failing: 4, snippets: ["<img src=a.jpg>"] } });
+    expect(images.outcome).toBe("problem");
+    expect(images.found).toContain("<img src=a.jpg>");
+  });
+
+  it("keeps a form field without a label a problem even alone", () => {
+    const [labels] = withRenderedPage([html("formLabels", "ok")], { label: { failing: 1, snippets: [] }, "select-name": { failing: 0, snippets: [] } });
+    expect(labels.outcome).toBe("problem");
+  });
+
+  it("checks a page built in the browser, which the HTML checks could not read", () => {
+    const [images] = withRenderedPage([{ id: "imageAlt", outcome: "unverified", reason: "client_rendered", found: [] } as CheckResult], {
+      "image-alt": { failing: 0, snippets: [] },
+    });
+    expect(images.outcome).toBe("ok");
+  });
+
+  it("leaves a check as YuSure read it when Lighthouse did not run all its audits, and other checks alone", () => {
+    const results = [html("formLabels", "problem"), html("title", "ok")];
+    expect(withRenderedPage(results, { label: { failing: 0, snippets: [] } })).toEqual(results);
+    expect(withRenderedPage(results, undefined)).toEqual(results);
+  });
+
+  it("does not count the repeated audits again among the other accessibility points", () => {
+    const fixture = structuredClone(labOnly) as PageSpeedResponse;
+    const audits = fixture.lighthouseResult!.audits!;
+    for (const id of Object.values(RENDERED_AUDITS).flat()) audits[id] = { score: 0, scoreDisplayMode: "binary", details: { items: [{}] } };
+    const others = evaluatePageSpeed(fixture).results.find((r) => r.id === "lighthouseAccessibility")!;
+    for (const id of Object.values(RENDERED_AUDITS).flat()) expect(others.found.join(" ")).not.toContain(`(${id}`);
   });
 });

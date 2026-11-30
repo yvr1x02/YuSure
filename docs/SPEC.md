@@ -127,6 +127,7 @@ Regole decise in M4:
 
 - Dall'HTML: immagini senza `alt`, campi dei form senza etichetta, link e pulsanti senza testo.
 - Da Lighthouse (stessa chiamata della Performance): punteggio Accessibilità e i controlli falliti, compreso il contrasto. Decisi in M5: il contrasto è un controllo a sé (1–2 elementi attenzione, da 3 problema); gli altri audit falliti stanno in un unico controllo con l'elenco nei dettagli tecnici (1–2 attenzione, da 3 problema).
+- Deciso in M7, dalla prova su un negozio reale: gli audit di Lighthouse che ripetono i controlli dall'HTML (`image-alt` per le immagini, `label` e `select-name` per i campi, `button-name` e `link-name` per link e pulsanti) correggono quei controlli, perché guardano la pagina finita, compresi nomi ed etichette aggiunti da JavaScript. Quando Lighthouse li ha eseguiti tutti, l'esito del controllo è il suo (stesse soglie, campi sempre problema), con nei dettagli la riga di Lighthouse e quella letta dall'HTML; altrimenti resta quello dell'HTML. Quegli audit non si ripetono nel controllo "gli altri audit".
 
 Regole decise in M4, per la parte dall'HTML:
 
