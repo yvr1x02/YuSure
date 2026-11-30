@@ -124,9 +124,12 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - Pulizia dopo la prova, fatta dall'utente: deploy dell'anteprima con il link di condivisione cancellato, report di prova rimossi dal database preview.
 
 **Da verificare dopo il merge di M4:**
-- La CI sul push in `main` della merge finisce verde.
-- In produzione una scansione mostra le sezioni SEO e Accessibilità, e un report fatto prima di M4 la nota sul catalogo precedente.
-- `/come-funziona` in produzione: velocità e contrasto "(in arrivo)", SEO e accessibilità senza.
+- La CI sul push in `main` della merge finisce verde. *Verificato il 2026-11-30: run 45856637235 del push di `948bb92` (merge della PR #9) verde in 86 s, Vitest 549 su 549, e2e 27 su 27.*
+- In produzione una scansione mostra le sezioni SEO e Accessibilità, e un report fatto prima di M4 la nota sul catalogo precedente. *Verificato il 2026-11-30 sul deploy di `948bb92` (`yusure.vercel.app`):*
+  - *scansione dalla Home di `www.w3.org`, scelto perché mai analizzato in produzione: report nuovo (`/report/3QszJtsNaoQcAgdmNRqMuA`, analizzato alle 10:23 dello stesso giorno, non dalla cache) con Sicurezza 96, SEO 82 e Accessibilità 85; la pagina ha `X-Robots-Tag: noindex`;*
+  - *i report del 2026-11-26 di `gemmahandmade.it` e `anime-tracker-three.vercel.app` (id dal database production, letti dall'utente) rispondono 200 con "Questo report è stato fatto con una versione precedente dei controlli" e senza le sezioni SEO e Accessibilità;*
+  - *negli errori di runtime della produzione solo l'avviso SSL di `pg` (ADR-0001).*
+- `/come-funziona` in produzione: velocità e contrasto "(in arrivo)", SEO e accessibilità senza. *Verificato il 2026-11-30: "(in arrivo)" compare solo dopo "Velocità" e dopo "il contrasto dei colori"; "Visibilità su Google" e le altre voci di accessibilità non lo hanno.*
 
 ## M5 — Performance con PageSpeed
 
