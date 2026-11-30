@@ -1005,6 +1005,11 @@ export const SCORE_TEXTS = {
 
 /** The report page around the results (SPEC, "Report"). */
 export const REPORT_TEXTS = {
+  passed: "{count} controlli superati",
+  passedOne: "1 controllo superato",
+  sectionsNav: "Le sezioni del report",
+  measuring: "Si sta misurando…",
+  noScore: "Senza punteggio",
   loading: "Caricamento del report…",
   notFoundTitle: "Report non trovato",
   notFound: "Questo link non porta a nessun report. Controlla di averlo copiato per intero.",
@@ -1027,6 +1032,7 @@ export const REPORT_TEXTS = {
 export const BACKGROUND_TEXTS = {
   pause: "Ferma lo sfondo",
   resume: "Fai muovere lo sfondo",
+  pauseShort: "Sfondo",
 };
 
 export const WAIT_TEXTS = {

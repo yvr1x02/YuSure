@@ -109,7 +109,8 @@ describe("ScanReport", () => {
         { id: "imageAlt", outcome: "warning", found: [] },
       ],
     });
-    const sections = [...full.matchAll(/<h2 id="section-(\w+)"[^>]*>([^<]+)</g)].map((m) => [m[1], m[2]]);
+    // The chapter number ("01") sits in its own hidden span before the name.
+    const sections = [...full.matchAll(/<h2 id="section-(\w+)"[\s\S]*?<\/span>([^<]+)</g)].map((m) => [m[1], m[2]]);
     expect(sections).toEqual([
       ["security", "Sicurezza"],
       ["seo", "SEO"],
@@ -118,7 +119,7 @@ describe("ScanReport", () => {
     const seo = full.slice(full.indexOf('id="section-seo"'), full.indexOf('id="section-accessibility"'));
     expect(seo).toContain('id="check-viewport"');
     // Of the SEO checks in the report, title 18 ok and viewport 18 a problem: 18 out of 36.
-    expect(seo).toContain('font-extrabold">50</span>');
+    expect(seo).toMatch(/font-extrabold[^"]*">50<\/span>/);
   });
 
   it("shows only the sections a report has: one of catalog v1 has security alone", () => {
@@ -157,7 +158,7 @@ describe("ScanReport", () => {
         { id: "hsts", outcome: "warning", found: [] },
       ],
     });
-    const items = [...labelled.matchAll(/<li id="check-(\w+)"[\s\S]*?<\/li>/g)].map((m) => [m[1], m[0].includes(">Consigliato<")]);
+    const items = [...labelled.matchAll(/<li id="check-(\w+)"[\s\S]*?<\/li>/g)].map((m) => [m[1], m[0].includes("Consigliato<")]);
     expect(items).toEqual([
       ["csp", true],
       ["hsts", false],
@@ -180,7 +181,9 @@ describe("ScanReport", () => {
   });
 
   it("keeps technical details in a native disclosure", () => {
-    expect(html.match(/<details/g)).toHaveLength(4);
+    // One per result, plus the line that folds the checks that passed.
+    expect(html.match(/<summary[^>]*>Dettagli tecnici/g)).toHaveLength(4);
+    expect(text).toContain("2 controlli superati");
     expect(text).toContain("http://esempio.it/menu → 200");
   });
 });

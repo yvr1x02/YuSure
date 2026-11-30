@@ -127,11 +127,11 @@ Curve e durate di YuSure:
 
 ### Lo sfondo (deciso il 2026-11-30, M6)
 
-Un campo di punti a tutta pagina: una matrice regolare di punti piccoli (`dot`), attraversata da onde lente. Dove l'onda è più alta, alcuni punti si accendono nel colore d'accento (`dot-lit`). Le onde sono bande che scorrono da sinistra a destra, piegate da un'onda più lenta; le creste si accendono come linee sottili di punti da 2px, gli altri punti sono da 1,5px.
+Un campo di punti a tutta pagina: una matrice regolare di punti piccoli (`dot`), attraversata da onde lente. Dove l'onda è più alta, alcuni punti si accendono nel colore d'accento (`dot-lit`). Le onde sono bande che scorrono in diagonale, piegate da un'onda più lenta; le creste si accendono come linee sottili di punti da 2px, gli altri punti sono da 1,5px.
 
 - **Decorazione, non dati.** Niente che sembri avanzamento o percentuale. Unico legame con gli eventi veri: un'onda parte dal pulsante all'invio della scansione e una dal centro dello schermo all'arrivo dei risultati di PageSpeed, su un report rimasto aperto durante l'attesa.
 - **Sotto tutto**, anche sotto "L'attesa", che non cambia. I pannelli su `surface-raised` lo coprono.
-- **Contrasto.** Ogni testo supera AA, e bordi e anello del focus 3:1, anche sul punto più acceso: il test dei contrasti misura `dot` e `dot-lit` come fondi. Per questo sotto la colonna del testo (48rem più 24px per lato) i punti usano sempre `dot` e `dot-lit`. Solo nei margini laterali degli schermi larghi, dove non c'è testo, si schiariscono in 96px fino a `dot-bright` (`carbon-100` all'11% al massimo) e `dot-lit-bright` (`violet-400` al 75% al massimo). Vale in tutte le pagine, senza attenuazioni.
+- **Contrasto.** Ogni testo supera AA, e bordi e anello del focus 3:1, anche sul punto più acceso: il test dei contrasti misura `dot` e `dot-lit` come fondi. Per questo sotto la colonna del testo (48rem più 24px per lato) i punti usano sempre `dot` e `dot-lit`. Solo nei margini laterali degli schermi larghi, dove non c'è testo, si schiariscono in 220px fino a `dot-bright` (`carbon-100` all'11% al massimo) e `dot-lit-bright` (`violet-400` al 75% al massimo). Vale in tutte le pagine, senza attenuazioni.
 - **Prestazioni.** Un solo `<canvas>`, al massimo 30 fotogrammi al secondo, `devicePixelRatio` al massimo 2; si ferma con la scheda nascosta e con il canvas fuori dallo schermo. Misurato con la CPU rallentata 4×, in Home e nel report.
 - **Pausa.** Pulsante "Ferma lo sfondo" nell'intestazione, raggiungibile da tastiera (WCAG 2.2.2); la scelta resta nel browser.
 - **Movimento ridotto.** Un solo fotogramma fermo, senza onde e senza pulsante.

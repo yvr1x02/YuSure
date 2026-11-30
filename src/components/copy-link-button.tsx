@@ -18,11 +18,11 @@ export function CopyLinkButton() {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex shrink-0 flex-col gap-2">
       <button
         type="button"
         onClick={copy}
-        className="min-h-12 w-fit rounded-lg bg-fill-accent px-6 font-medium text-on-accent transition-[background-color,translate] duration-(--duration-unhover) ease-state hover:bg-fill-accent-hover hover:duration-(--duration-hover) active:translate-y-px active:duration-0"
+        className="min-h-12 w-fit rounded-lg whitespace-nowrap bg-fill-accent px-6 font-medium text-on-accent transition-[background-color,translate] duration-(--duration-unhover) ease-state hover:bg-fill-accent-hover hover:duration-(--duration-hover) active:translate-y-px active:duration-0"
       >
         {REPORT_TEXTS.copyLink}
       </button>

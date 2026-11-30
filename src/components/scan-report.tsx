@@ -91,7 +91,7 @@ export function ScanReport({
         </h1>
         <p className="text-ink-muted">
           Analizzato il {scannedAtFormat.format(new Date(report.scannedAt))}:{" "}
-          <span className="break-all">{report.url}</span>
+          <BreakableUrl url={report.url} />
         </p>
         {report.errorStatus && (
           <p className="mt-2 max-w-text font-medium">{fillText(ERROR_PAGE_NOTE, { status: String(report.errorStatus) })}</p>
@@ -101,7 +101,7 @@ export function ScanReport({
         {total && (
           <div className="mt-4 flex flex-col gap-1">
             <p className="font-medium">{SCORE_TEXTS.total}</p>
-            <ScoreLine score={total} />
+            <ScoreLine score={total} size="total" />
             {total.partial && <p className="text-ink-muted">{SCORE_TEXTS.partial}</p>}
             <p className="text-sm text-ink-muted">{SCORE_TEXTS.totalExplained}</p>
           </div>
@@ -115,6 +115,7 @@ export function ScanReport({
           pending,
         )}
       />
+      <SectionCards sections={sections} pending={pending} />
       {sections.map(({ section, score, results }) => (
         <Fragment key={section}>
           <ReportSection
@@ -128,6 +129,68 @@ export function ScanReport({
         </Fragment>
       ))}
     </section>
+  );
+}
+
+const CHAPTERS: Record<Section, string> = { security: "01", performance: "02", seo: "03", accessibility: "04" };
+
+/** The four sections at a glance, each a link to its part of the report (decided in M6). */
+function SectionCards({ sections, pending }: { sections: { section: Section; score: Score | Unscored }[]; pending: boolean }) {
+  const all: Section[] = ["security", "performance", "seo", "accessibility"];
+  const shown = all.filter((section) => sections.some((s) => s.section === section) || (pending && section === "performance"));
+  if (shown.length < 2) return null;
+  return (
+    <nav aria-label={REPORT_TEXTS.sectionsNav}>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {shown.map((section) => {
+          const score = sections.find((s) => s.section === section)?.score;
+          const value = score && "value" in score ? score.value : undefined;
+          return (
+            <li key={section}>
+              <a
+                href={`#section-${section}`}
+                className="flex h-full flex-col gap-1 rounded-xl border border-edge-subtle bg-surface p-4 transition-colors hover:border-edge"
+              >
+                <span className="text-sm text-ink-muted">
+                  <span aria-hidden="true" className="tabular-nums">{CHAPTERS[section]} </span>
+                  {SECTION_LABELS[section]}
+                </span>
+                {value !== undefined ? (
+                  <>
+                    <span className="font-display text-3xl font-extrabold tabular-nums">
+                      {value}
+                      <span className="sr-only"> su 100, {VERDICT_LABELS[verdict(value)]}</span>
+                    </span>
+                    <span aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-surface-raised">
+                      <span className={`block h-full ${BAR_COLOR[verdict(value)]}`} style={{ width: `${value}%` }} />
+                    </span>
+                  </>
+                ) : (
+                  <span className={`text-sm ${pending && section === "performance" ? "pulse-slow" : ""} text-ink-subtle`}>
+                    {pending && section === "performance" ? REPORT_TEXTS.measuring : REPORT_TEXTS.noScore}
+                  </span>
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/** The address, allowed to wrap only after the scheme, between domain parts and path segments. */
+function BreakableUrl({ url }: { url: string }) {
+  const parts = url.split(/(?<=:\/\/|[./?&=])/);
+  return (
+    <span className="[overflow-wrap:normal] [word-break:normal]">
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && <wbr />}
+          {part}
+        </Fragment>
+      ))}
+    </span>
   );
 }
 
@@ -257,13 +320,14 @@ function notesOf(section: Section, results: CheckResult[], pagespeed: PageSpeedS
 const BAR_COLOR = { good: "bg-status-ok", improve: "bg-status-warn", critical: "bg-status-bad" } as const;
 
 /** The number stays still; the bar under it fills once (docs/DESIGN.md, "Movimento"). */
-function ScoreLine({ score, barDelayMs = 0 }: { score: Score; barDelayMs?: number }) {
+function ScoreLine({ score, barDelayMs = 0, size = "section" }: { score: Score; barDelayMs?: number; size?: "total" | "section" }) {
+  const total = size === "total";
   return (
-    <div className="flex max-w-sm flex-col gap-2">
+    <div className={`flex flex-col gap-2 ${total ? "max-w-md" : "max-w-xs"}`}>
       <p className="flex flex-wrap items-baseline gap-x-3">
-        <span className="font-display text-5xl font-extrabold">{score.value}</span>
+        <span className={`font-display font-extrabold tabular-nums ${total ? "text-7xl sm:text-8xl" : "text-4xl"}`}>{score.value}</span>
         <span className="sr-only"> su 100, </span>
-        <span className="font-display text-2xl font-light">{VERDICT_LABELS[verdict(score.value)]}</span>
+        <span className={`font-display font-light ${total ? "text-3xl" : "text-xl"}`}>{VERDICT_LABELS[verdict(score.value)]}</span>
       </p>
       <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-surface-raised">
         <div
@@ -288,14 +352,25 @@ function ReportSection({
   notes: string[];
   frames?: Frame[];
 }) {
+  // What needs work first, then what could not run; the checks that passed fold into one line.
+  const order: Record<Outcome, number> = { problem: 0, warning: 1, unverified: 2, ok: 3 };
+  const toFix = results.filter((r) => r.outcome !== "ok").sort((a, b) => order[a.outcome] - order[b.outcome]);
+  const passed = results.filter((r) => r.outcome === "ok");
   return (
-    <section aria-labelledby={`section-${section}`} className="flex flex-col gap-2">
-      <h2 id={`section-${section}`} className="text-xl font-semibold">
+    <section aria-labelledby={`section-${section}`} className="flex scroll-mt-6 flex-col gap-3 pt-6">
+      <h2 id={`section-${section}`} className="flex items-baseline gap-3 text-2xl font-semibold">
+        <span aria-hidden="true" className="font-display text-3xl font-extralight text-ink-subtle tabular-nums">
+          {CHAPTERS[section]}
+        </span>
         {SECTION_LABELS[section]}
       </h2>
       {"value" in score ? (
         <>
-          {frames && <Filmstrip frames={frames} />}
+          {frames && (
+            <div className="mb-4">
+              <Filmstrip frames={frames} />
+            </div>
+          )}
           <ScoreLine score={score} barDelayMs={frames ? frames.length * FRAME_DELAY_MS + 300 : 0} />
           {score.capped && <p className="max-w-text">{SCORE_TEXTS.capped}</p>}
           {score.partial && <p className="text-ink-muted">{SCORE_TEXTS.partial}</p>}
@@ -308,11 +383,31 @@ function ReportSection({
           {note}
         </p>
       ))}
-      <ul className="flex flex-col">
-        {results.map((result) => (
-          <ResultItem key={anchorOf(result)} result={result} />
-        ))}
-      </ul>
+      {toFix.length > 0 && (
+        <ul className="mt-2 flex flex-col">
+          {toFix.map((result) => (
+            <ResultItem key={anchorOf(result)} result={result} />
+          ))}
+        </ul>
+      )}
+      {passed.length > 0 && (
+        <details className="group mt-2 border-t border-edge-subtle pt-4">
+          <summary className="flex w-fit cursor-pointer items-center gap-2 font-medium text-status-ok">
+            <span aria-hidden="true" className="inline-flex size-6 items-center justify-center rounded-full border border-current text-sm">
+              ✓
+            </span>
+            {fillText(passed.length === 1 ? REPORT_TEXTS.passedOne : REPORT_TEXTS.passed, { count: String(passed.length) })}
+            <span aria-hidden="true" className="text-ink-subtle transition-transform group-open:rotate-90">
+              ›
+            </span>
+          </summary>
+          <ul className="mt-2 flex flex-col">
+            {passed.map((result) => (
+              <ResultItem key={anchorOf(result)} result={result} />
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
   );
 }
@@ -340,22 +435,22 @@ function ResultItem({ result }: { result: CheckResult }) {
   const explanation = texts ? fillText(texts.explanation, result.values) : result.reason && ERROR_MESSAGES[result.reason];
 
   return (
-    <li id={anchorOf(result)} className="flex scroll-mt-6 flex-col gap-2 border-t border-edge-subtle py-4 sm:flex-row sm:gap-6">
-      <p className={`flex shrink-0 flex-wrap items-center gap-x-2 self-start font-medium sm:w-40 ${style.className}`}>
-        <span
-          aria-hidden="true"
-          className="inline-flex size-6 items-center justify-center rounded-full border border-current text-sm"
-        >
-          {style.icon}
-        </span>
-        {OUTCOME_LABELS[result.outcome]}
-        {isRecommended(result) && <span className="w-full pl-8 text-sm font-normal text-ink-muted">{RECOMMENDED_LABEL}</span>}
-      </p>
+    <li id={anchorOf(result)} className="grid scroll-mt-6 grid-cols-[1.5rem_1fr] gap-x-3 border-t border-edge-subtle py-4">
+      <span
+        aria-hidden="true"
+        className={`mt-0.5 inline-flex size-6 items-center justify-center rounded-full border text-sm ${style.className}`}
+      >
+        {style.icon}
+      </span>
       <div className="flex min-w-0 flex-col gap-1">
+        <p className={`text-sm font-medium ${style.className}`}>
+          {OUTCOME_LABELS[result.outcome]}
+          {isRecommended(result) && <span className="font-normal text-ink-muted"> · {RECOMMENDED_LABEL}</span>}
+        </p>
         <h3 className="font-medium">{headlineOf(result)}</h3>
         {explanation && <p className="text-ink-muted">{explanation}</p>}
         <details className="mt-1">
-          <summary className="w-fit cursor-pointer text-ink-accent underline underline-offset-4">
+          <summary className="w-fit cursor-pointer rounded-md px-2 py-1 -ml-2 text-sm text-ink-subtle transition-colors hover:bg-surface-raised hover:text-ink">
             Dettagli tecnici
           </summary>
           <dl className="mt-2 flex flex-col gap-2 text-sm">

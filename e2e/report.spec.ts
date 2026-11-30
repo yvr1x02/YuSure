@@ -90,6 +90,8 @@ test("a complete report has Performance, its notes and the total score", async (
   const performance = page.getByRole("region", { name: "Performance" });
   await expect(performance.getByText("64", { exact: true })).toBeVisible();
   await expect(performance.getByText("Tempi misurati da Google su un telefono simulato", { exact: false })).toBeVisible();
+  // The checks that passed fold into one line (decided in M6): open it.
+  await performance.getByText(/controll[oi] superat[oi]/).click();
   await expect(performance.getByRole("heading", { name: "Il contenuto principale compare in 1,8 s" })).toBeVisible();
   await expect(performance.getByRole("heading", { name: "Il browser riscarica file che potrebbe tenere da parte" })).toBeVisible();
   await expect(page.getByText("Il punteggio è la media fra quello di Lighthouse (88) e quello dei controlli di YuSure sull'HTML (0).")).toBeVisible();
@@ -123,7 +125,9 @@ test("a report waiting for PageSpeed completes itself when the results are saved
        where id = $1`,
       [PENDING_REPORT_ID, JSON.stringify(PAGESPEED_RESULTS), JSON.stringify(PAGESPEED_SUMMARY)],
     );
-    await expect(page.getByRole("heading", { name: "Il contenuto principale compare in 1,8 s" })).toBeVisible({ timeout: 10_000 });
+    const performance = page.getByRole("region", { name: "Performance" });
+    await performance.getByText(/controll[oi] superat[oi]/).click({ timeout: 10_000 });
+    await expect(performance.getByRole("heading", { name: "Il contenuto principale compare in 1,8 s" })).toBeVisible();
     await expect(page.getByText("Google sta misurando la pagina")).toHaveCount(0);
   } finally {
     await client.end();

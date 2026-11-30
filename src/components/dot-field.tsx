@@ -216,9 +216,14 @@ export function DotField() {
       <button
         type="button"
         onClick={() => setPausedChoice(!paused)}
-        className="min-h-10 text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline motion-reduce:hidden"
+        aria-label={paused ? BACKGROUND_TEXTS.resume : BACKGROUND_TEXTS.pause}
+        title={paused ? BACKGROUND_TEXTS.resume : BACKGROUND_TEXTS.pause}
+        className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-ink-muted transition-colors hover:bg-surface-raised hover:text-ink motion-reduce:hidden"
       >
-        {paused ? BACKGROUND_TEXTS.resume : BACKGROUND_TEXTS.pause}
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="currentColor">
+          {paused ? <path d="M5 3.5v9l7-4.5z" /> : <path d="M4.5 3.5h2.5v9H4.5zM9 3.5h2.5v9H9z" />}
+        </svg>
+        <span aria-hidden="true">{BACKGROUND_TEXTS.pauseShort}</span>
       </button>
     </>
   );

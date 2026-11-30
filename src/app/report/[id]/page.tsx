@@ -37,7 +37,7 @@ export default function ReportPage({ params }: PageProps<"/report/[id]">) {
 async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
   const { saved, pendingUntil, rescanFrom } = await loadReport((await params).id);
   const actions = (
-    <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
       <CopyLinkButton />
       {rescanFrom ? (
         <p className="max-w-text text-ink-muted">{fillText(REPORT_TEXTS.rescanLater, { date: dateFormat.format(rescanFrom) })}</p>
