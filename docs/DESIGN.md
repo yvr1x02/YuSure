@@ -17,7 +17,7 @@ Solo tema scuro nella v1 (deciso il 2026-11-30, M6): fondo carbone quasi nero e 
 
 ## Colore
 
-Palette **Carbone** (decisa il 2026-11-30, M6), nata dalla proposta "Inchiostri" portata su fondo scuro. È di YuSure, senza legami con il portfolio. I componenti usano solo i token semantici, mai i valori grezzi. Niente valori arbitrari di Tailwind. Un test (`src/app/globals.test.ts`) legge `globals.css` e verifica i contrasti della tabella sotto: un token che scende sotto la soglia fa fallire i test.
+Palette **Carbone** (decisa il 2026-11-30, M6), nata dalla proposta "Inchiostri" portata su fondo scuro. È di YuSure. I componenti usano solo i token semantici, mai i valori grezzi. Niente valori arbitrari di Tailwind. Un test (`src/app/globals.test.ts`) legge `globals.css` e verifica i contrasti della tabella sotto: un token che scende sotto la soglia fa fallire i test.
 
 ### Valori grezzi
 
@@ -74,10 +74,13 @@ Il viola dell'accento non somiglia a nessuno stato: i link si riconoscono anche 
 - **Monospace di sistema** (`ui-monospace`, nessun download): valori tecnici, header, millisecondi.
 - Font in locale con `next/font/local`, file variabili `.woff2` (solo asse del peso, latino), licenze accanto ai file in `src/app/fonts/`. Nessuna dipendenza npm: Hanken Grotesk viene da `@fontsource-variable/hanken-grotesk` 5.3.0, Bricolage Grotesque dal portfolio; le licenze dai repository ufficiali dei due font.
 
-### Perché non General Sans
+### Perché Hanken Grotesk
 
-Browse usa General Sans per il testo. Qui non si può: la licenza di General Sans (ITF Free Font License v2.0 del 17 agosto 2026, §02) permette di ospitare il font sul proprio sito, ma vieta di distribuirlo tramite un repository o server accessibili pubblicamente, e il repository di YuSure è pubblico. Hanken Grotesk è il grottesco sotto OFL più vicino nel carattere: neutro, aperto, leggibile a piccole dimensioni. Il legame con Browse resta in Bricolage Grotesque.
-- Scala dal portfolio: testo con rapporto 1,125 (`xs`–`xl`), display con rapporto ~1,25. Tracking più stretto al crescere della dimensione.
+Per il testo serve un grottesco neutro, aperto e leggibile a piccole dimensioni, con una licenza che permetta di tenerlo nel repository pubblico di YuSure. Hanken Grotesk (SIL OFL 1.1) ha tutte e tre le cose. Sono scartati i font la cui licenza vieta di distribuirli da un repository pubblico, come General Sans (ITF Free Font License v2.0 del 17 agosto 2026, §02). Bricolage Grotesque, più disegnato, resta al display: il nome, il punteggio e il giudizio.
+
+### Scala
+
+Testo con rapporto 1,125 (`xs`–`xl`), display con rapporto ~1,25. Tracking più stretto al crescere della dimensione.
 
 ## Impaginazione
 
@@ -103,12 +106,12 @@ Browse usa General Sans per il testo. Qui non si può: la licenza di General San
 
 ## Movimento
 
-Curve e durate dal portfolio:
+Curve e durate di YuSure:
 
 | Token | Valore | Uso |
 |---|---|---|
 | `--ease-state` | `cubic-bezier(0.4, 0, 0.2, 1)` | hover, focus, cambi di stato |
-| `--ease-reveal` | `cubic-bezier(0.16, 1, 0.3, 1)` | l'unica comparsa |
+| `--ease-reveal` | `cubic-bezier(0.16, 1, 0.3, 1)` | comparse: fotogrammi, barra del punteggio |
 | `--duration-hover` | 160ms | hover in entrata |
 | `--duration-unhover` | 220ms | hover in uscita |
 | `--duration-release` | 380ms | la luce del bordo che si spegne |
@@ -117,9 +120,21 @@ Curve e durate dal portfolio:
 
 - Pressione di un pulsante: `translateY(1px)` immediato, risalita in 190ms.
 - Il punteggio è un numero fermo: **niente conteggio**. La barra sotto si riempie una volta, 700ms.
-- Performance in attesa: "In corso…" con una pulsazione lenta del segnaposto.
-- Con `prefers-reduced-motion: reduce`: niente pulsazione, niente spostamenti, solo dissolvenze di 200ms.
+- Con `prefers-reduced-motion: reduce`: niente scrittura progressiva, niente pulsazioni, niente fotogrammi che scorrono; tutto compare già fermo, al massimo con una dissolvenza di 200ms.
 
-## Cosa non si prende da Browse
+### L'attesa (decisa il 2026-11-30, M6)
 
-Grana, vignettatura, cielo che cambia con lo scorrimento, testo che si compone da caratteri casuali, parole che entrano una alla volta, testata a folio, interruttore del movimento (basta `prefers-reduced-motion`). Nemmeno la palette: dal 2026-11-30 YuSure ha la sua (Carbone, sopra).
+L'attesa è il momento in cui YuSure fa vedere che sta lavorando davvero. **Regola: solo cose vere.** Niente percentuali, barre di avanzamento o fasi inventate: quello che si mostra è ciò che YuSure fa o ha già letto, e il tempo che passa.
+
+1. **Invio del form.** Sotto il pulsante compaiono, una riga alla volta come in un terminale, le richieste che YuSure fa sempre, con il dominio vero scritto dall'utente: la pagina in https, la stessa in http per vedere se porta a https, il certificato, `robots.txt`, la sitemap. Accanto, i secondi trascorsi. Le righe non dicono "fatto": dicono cosa si sta chiedendo.
+2. **Attesa di PageSpeed.** I risultati delle altre sezioni sono già leggibili. Nell'area Performance, non a tutto schermo per non coprire i risultati:
+   - lo **scheletro della pagina analizzata**, costruito con i dati della prima fase (`outline`, ADR-0003): la barra dell'indirizzo con l'indirizzo vero, il title, i titoli `h1`–`h3` con il loro testo, blocchi per immagini e link nel numero contato, gli header letti; se la pagina si costruisce nel browser, lo scheletro è vuoto e lo dice;
+   - le **frasi su cosa fa Google**, vere per ogni misura: un telefono Android di fascia media simulato, una rete mobile lenta simulata (circa 1,6 Mbit/s e 150 ms di latenza) e il processore rallentato di 4 volte (fonti: la pagina "About" di PageSpeed Insights e `docs/throttling.md` di Lighthouse);
+   - il **tempo trascorso** dalla scansione, in secondi.
+3. **Arrivo.** Quando PageSpeed risponde, i **fotogrammi del caricamento** che Lighthouse restituisce (`screenshot-thumbnails`, uno ogni mezzo secondo circa) compaiono uno dopo l'altro con il loro tempo, poi la **barra del punteggio** si riempie.
+
+Vincoli:
+- **Pausa.** Tutto ciò che si muove o si aggiorna da solo per più di 5 secondi (righe che si scrivono, scheletro che pulsa, secondi che scorrono) ha un pulsante "Metti in pausa" (WCAG 2.2.2).
+- **Movimento ridotto.** Con `prefers-reduced-motion` le righe e i fotogrammi compaiono già tutti, lo scheletro è fermo e i secondi si aggiornano senza animazione.
+- **Contrasto.** Lo scheletro usa solo i token di Carbone, con testo che rispetta le soglie della tabella dei contrasti.
+- **Prestazioni.** Le animazioni usano solo `opacity` e `transform`; si misurano con la CPU rallentata 4× negli strumenti del browser, senza perdere fotogrammi evidenti.
