@@ -1,8 +1,8 @@
 import pg from "pg";
 
-import { FRESH_REPORT_ID, OLD_REPORT_ID } from "./fixtures";
+import { FRESH_REPORT_ID, OLD_REPORT_ID, RECENT_OLD_REPORT_ID } from "./fixtures";
 
-// A clean database with two saved reports: the e2e tests never scan a real site.
+// A clean database with three saved reports: the e2e tests never scan a real site.
 export default async function globalSetup() {
   const url = process.env.TEST_DATABASE_URL;
   if (!url) throw new Error("TEST_DATABASE_URL is not set: start the test Postgres (README) before the e2e tests.");
@@ -15,9 +15,10 @@ export default async function globalSetup() {
     { id: "httpRedirect", outcome: "problem", found: ["http://esempio.it/menu → 200"] },
     { id: "certificateValid", outcome: "unverified", reason: "timeout", found: ["timeout: test"] },
   ];
-  // The fresh report is of catalog v2, with SEO and accessibility; the old one of v1, security only.
+  // The fresh report is of catalog v2, with SEO and accessibility; the old ones of v1, security only.
   const fresh = {
     checks: {
+      // Must be CATALOG_VERSION: otherwise the cache skips it and the Home test scans a real site.
       catalogVersion: 2,
       results: [
         ...security,
@@ -40,6 +41,8 @@ export default async function globalSetup() {
     for (const [id, age, { checks, scores }] of [
       [FRESH_REPORT_ID, "1 hour", fresh],
       [OLD_REPORT_ID, "2 days", old],
+      // Newer than the fresh one, but the cache must skip it: older catalog.
+      [RECENT_OLD_REPORT_ID, "30 minutes", old],
     ] as const) {
       await client.query(
         `insert into scans (id, cache_key, domain, url, created_at, status, checks, scores)

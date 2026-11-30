@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { FRESH_REPORT_ID, OLD_REPORT_ID } from "./fixtures";
+import { FRESH_REPORT_ID, OLD_REPORT_ID, RECENT_OLD_REPORT_ID } from "./fixtures";
 
 // Reports saved by global-setup.ts: no test here scans a real site.
 
@@ -37,6 +37,12 @@ test("a report younger than 24 hours says when it can be scanned again", async (
   await expect(page.getByRole("button", { name: "Rifai la scansione" })).toHaveCount(0);
 });
 
+test("a report younger than 24 hours of an older catalog can be scanned again", async ({ page }) => {
+  await page.goto(`/report/${RECENT_OLD_REPORT_ID}`);
+  await expect(page.getByText(/potrai rifare la scansione dal/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Rifai la scansione" })).toBeVisible();
+});
+
 test("Copia link copies the report's address", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(`/report/${FRESH_REPORT_ID}`);
@@ -45,7 +51,7 @@ test("Copia link copies the report's address", async ({ page, context }) => {
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
 });
 
-test("the Home opens the report of the last 24 hours for the same page", async ({ page }) => {
+test("the Home opens the report of the last 24 hours for the same page, skipping an older catalog", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Indirizzo del sito").fill("http://www.esempio.it/menu/?da=mail");
   await page.getByRole("button", { name: "Analizza" }).click();

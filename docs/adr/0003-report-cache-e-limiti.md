@@ -46,6 +46,7 @@ E una tabella `scan_requests` per il limite per IP: `ip_hash` (HMAC dell'IP, mai
 Se lo stesso indirizzo è stato scansionato nelle ultime 24 ore, si apre quel report invece di farne uno nuovo. "Rifai la scansione" lo mostra con la data e spiega quando sarà possibile rifarla.
 
 - **Chiave della cache** (decisa il 2026-11-26, M3): dominio normalizzato più percorso, presi dall'indirizzo inserito (la cache si controlla prima di qualsiasi richiesta al sito). Lo schema non conta (`http://x.it` e `x.it` danno la stessa chiave), così come query string e frammento, e la barra finale è normalizzata. Prima la chiave era solo il dominio: così due pagine diverse dello stesso sito avrebbero avuto lo stesso report.
+- **Versione del catalogo** (decisa il 2026-11-30, inizio di M5): si riusa solo un report fatto con la versione attuale del catalogo dei controlli. Un report di una versione precedente, anche di meno di 24 ore, non si riapre dalla Home, la sua pagina offre subito "Rifai la scansione" e la scansione nuova conta per i limiti come le altre.
 
 ### Limiti
 

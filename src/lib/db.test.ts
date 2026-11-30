@@ -91,6 +91,15 @@ describe.skipIf(!database)("database (TEST_DATABASE_URL)", () => {
       await pool.query("update scans set created_at = now() - interval '25 hours'");
       expect(await findRecentScanId(menu)).toBeUndefined();
     });
+
+    it("does not reuse a report of an older catalog, even from the last hour", async () => {
+      const id = await saveScan(menu, report);
+      await pool.query("update scans set checks = jsonb_set(checks, '{catalogVersion}', to_jsonb($1::int)) where id = $2", [
+        CATALOG_VERSION - 1,
+        id,
+      ]);
+      expect(await findRecentScanId(menu)).toBeUndefined();
+    });
   });
 
   describe("limits", () => {

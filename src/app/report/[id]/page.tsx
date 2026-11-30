@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { RescanForm } from "@/components/rescan-form";
 import { ScanReport } from "@/components/scan-report";
-import { fillText, REPORT_TEXTS } from "@/lib/checks/catalog";
+import { CATALOG_VERSION, fillText, REPORT_TEXTS } from "@/lib/checks/catalog";
 import { findScan } from "@/lib/scans";
 
 // Reports are shared by link, never indexed (decided in M3); next.config.ts also sends X-Robots-Tag.
@@ -50,6 +50,8 @@ async function loadReport(id: string) {
   await connection();
   const saved = await findScan(id);
   if (!saved) notFound();
+  // The cache never reuses a report of an older catalog: it can be scanned again right away.
+  if (saved.catalogVersion !== CATALOG_VERSION) return { saved, rescanFrom: undefined };
   const from = new Date(new Date(saved.report.scannedAt).getTime() + CACHE_HOURS * 3_600_000);
   return { saved, rescanFrom: Date.now() < from.getTime() ? from : undefined };
 }

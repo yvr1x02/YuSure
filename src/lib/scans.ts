@@ -14,11 +14,13 @@ export type SavedScan = { id: string; report: ScanReport; scores: Scores; catalo
 
 type ChecksColumn = { catalogVersion: number; readOverHttp?: string; results: CheckResult[] };
 
-/** A report of the same address from the last 24 hours, if any (ADR-0003, "Cache di 24 ore"). */
+/** A report of the same address from the last 24 hours and of today's catalog, if any (ADR-0003, "Cache di 24 ore"). */
 export async function findRecentScanId(address: URL): Promise<string | undefined> {
   const { rows } = await pool.query<{ id: string }>(
-    "select id from scans where cache_key = $1 and created_at > now() - interval '24 hours' order by created_at desc limit 1",
-    [cacheKey(address)],
+    `select id from scans
+     where cache_key = $1 and created_at > now() - interval '24 hours' and (checks->>'catalogVersion')::int = $2
+     order by created_at desc limit 1`,
+    [cacheKey(address), CATALOG_VERSION],
   );
   return rows[0]?.id;
 }
