@@ -1,10 +1,55 @@
-# YuSure
+# YuSure?
 
-Scanner di salute per siti web: inserisci un indirizzo e ricevi un report in italiano semplice su sicurezza, performance, SEO e accessibilità di base, con un punteggio e un link da condividere.
+**Il tuo sito è in buona salute?** Inserisci un indirizzo e ricevi un report in italiano semplice su sicurezza, velocità, visibilità su Google e accessibilità, con un punteggio, le tre cose da fare per prime e un link da condividere.
 
-Solo controlli passivi: YuSure legge quello che il sito mostra a qualsiasi visitatore, senza forzare nulla.
+**In produzione:** [yusure.vercel.app](https://yusure.vercel.app)
 
-Progetto in sviluppo. Specifica in [docs/SPEC.md](docs/SPEC.md).
+![La Home di YuSure](docs/screenshots/home.png)
+
+## Cosa fa
+
+- **Sicurezza:** https, passaggio da http a https, certificato e scadenza, HSTS, contenuti misti, header di sicurezza, cookie, versioni del software esposte.
+- **Velocità:** PageSpeed Insights di Google, con i tempi degli utenti reali quando ci sono (LCP, CLS, INP) e quelli di un telefono simulato quando non ci sono, più i fotogrammi del caricamento.
+- **Visibilità su Google:** noindex, titolo, descrizione, robots.txt, sitemap, lingua, titoli, canonical, anteprime per i social, dati strutturati.
+- **Accessibilità:** testi delle immagini, etichette dei campi, nomi di link e pulsanti, contrasto; i controlli sull'HTML sono corretti da Lighthouse quando lui ha visto la pagina finita.
+- **Cosa fare:** in cima al report, al massimo tre azioni in ordine di importanza, con chi se ne occupa e quanto lavoro serve. È calcolato dai pesi dei controlli, non scritto da un modello.
+
+Due regole guidano tutto il progetto:
+- **Solo controlli passivi.** YuSure legge quello che il sito mostra a qualsiasi visitatore: niente ricerca di file nascosti, niente invio di form, niente porte (ADR-0002).
+- **Risultati onesti.** Se un controllo non si può fare (timeout, pagina costruita nel browser, API che non risponde), il report dice "non verificato" e perché: mai un "ok" o un "problema" dedotto da un errore.
+
+## Lo scanner non deve diventare un'arma
+
+Un server che scarica gli indirizzi scelti dagli utenti è il caso da manuale di **SSRF**: qualcuno potrebbe chiedergli `http://localhost`, la rete interna o il servizio di metadati del cloud (`169.254.169.254`), oppure un dominio che *risolve* verso uno di questi, oppure un sito che fa un redirect verso di loro.
+
+Per questo ogni richiesta verso un indirizzo dell'utente passa da un solo modulo, [`src/lib/safe-request/`](src/lib/safe-request/), e mai da un `fetch` diretto (un test fallisce se qualcuno lo usa fuori da lì):
+
+1. **Solo `http` e `https`, solo le porte 80 e 443**, niente credenziali nell'indirizzo, niente IP scritti a mano né nomi senza dominio (`localhost`, `intranet`).
+2. **Il nome si risolve prima di connettersi**, e la richiesta si blocca se **anche uno** degli IP restituiti non è pubblico: privati, loopback, link-local, riservati, multicast, IPv4 dentro IPv6. Si controlla l'IP, non il nome: una lista di domini vietati si aggira con qualsiasi dominio che punta a un IP interno.
+3. **La connessione va all'IP appena controllato**, senza risolvere il nome una seconda volta: così il *DNS rebinding* (il DNS che cambia risposta fra il controllo e la connessione) non funziona. Il TLS usa comunque il nome del dominio, per la verifica del certificato.
+4. **I redirect si seguono a mano**, al massimo 5, e ogni passo ripete tutti i controlli.
+5. **Limiti:** 10 secondi per richiesta, 2 MB di risposta (decompressione compresa), 30 secondi per tutta la scansione.
+
+In più: 5 scansioni nuove all'ora per indirizzo IP e un tetto giornaliero, report riusati per 24 ore, e l'IP di chi scansiona salvato solo come hash con sale e cancellato entro 48 ore (ADR-0003). I dettagli, con le alternative scartate e le fonti, sono in [ADR-0002](docs/adr/0002-scansione-passiva-e-sicura.md).
+
+## Come è fatto
+
+Next.js (App Router) su Vercel, Postgres su Neon, TypeScript, Tailwind. La scansione avviene in due tempi: i controlli propri rispondono in pochi secondi e il report si apre subito, mentre PageSpeed lavora dopo la risposta (`after()`) e completa il report, che si aggiorna da solo (ADR-0003).
+
+| Documento | Cosa c'è |
+|---|---|
+| [docs/SPEC.md](docs/SPEC.md) | cosa controlla YuSure, con pesi, soglie e testi |
+| [docs/MILESTONES.md](docs/MILESTONES.md) | il piano, M0–M7, con le verifiche di ogni milestone e le prove su siti reali |
+| [docs/DESIGN.md](docs/DESIGN.md) | palette Carbone, tipografia, movimento, lo sfondo a punti, l'attesa |
+| [docs/adr/](docs/adr/) | le decisioni: stack, scansione sicura, report e limiti, cache |
+
+## Sviluppo
+
+```sh
+npm install
+cp .env.example .env.local   # poi compila i valori
+npm run dev                  # http://localhost:3000
+```
 
 ## Controlli automatici
 

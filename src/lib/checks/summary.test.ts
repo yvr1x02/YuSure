@@ -55,6 +55,18 @@ describe("report summary", () => {
     expect(sentence).toBe("La velocità, la visibilità su Google e l'accessibilità vanno bene; la sicurezza ha qualcosa da sistemare.");
   });
 
+  it("never calls a section fine when its score is under 90, even with only recommended items", () => {
+    // Real users' times are fine, Lighthouse's lab score is 57: only "Consigliato" opportunities are left.
+    const { sentence, priorities } = summarize(
+      [r("lcp", "ok"), r("opportunity", "warning"), r("https", "ok")],
+      ["security", "performance"],
+      false,
+      { security: 100, performance: 57 },
+    );
+    expect(sentence).toBe("La sicurezza va bene; la velocità ha qualcosa da sistemare.");
+    expect(priorities).toEqual([]);
+  });
+
   it("leaves performance out while PageSpeed is running, and says so", () => {
     const summary = summarize([r("https", "ok"), r("lcp", "problem")], ALL, true);
     expect(summary.pending).toBe(true);

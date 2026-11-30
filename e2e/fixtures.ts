@@ -55,9 +55,19 @@ export const OUTLINE = {
 /**
  * Waits for the one-off animations (reveals, score bars) to end, so axe measures the colours a
  * reader sees and not a frame half faded in. Endless ones (slow pulses) keep running.
+ * First the page must be all there: reports stream in, and with nothing yet on the page there
+ * would be no animation to wait for (the flaky run of the M7 PR).
  */
 export async function settle(page: Page) {
-  await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity),
-  );
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(async () => {
+    const finite = () =>
+      // Paused ones are left alone: the pause button stops them on purpose (WCAG 2.2.2).
+      document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
+    // Twice: an animation can start only once the one before has revealed its element.
+    for (let round = 0; round < 2; round++) {
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+      await Promise.all(finite().map((a) => a.finished.catch(() => null)));
+    }
+  });
 }

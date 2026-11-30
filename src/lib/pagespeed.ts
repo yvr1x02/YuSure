@@ -1,5 +1,5 @@
 import type { ReasonCode } from "@/lib/checks/catalog";
-import { evaluatePageSpeed, pageSpeedUnverified, type PageSpeedEvaluation, type PageSpeedResponse } from "@/lib/checks/pagespeed";
+import { evaluatePageSpeed, pageSpeedUnverified, withRenderedPage, type PageSpeedEvaluation, type PageSpeedResponse } from "@/lib/checks/pagespeed";
 import type { ScanReport } from "@/lib/checks/scan";
 import { scoresOf } from "@/lib/checks/score";
 import { completeScan } from "@/lib/scans";
@@ -70,7 +70,8 @@ export async function completeWithPageSpeed(id: string, report: ScanReport, deps
     // The version the first phase could read: Google would fail where YuSure failed with https.
     const outcome = await runPageSpeed(new URL(report.readOverHttp ?? report.url), deps);
     const evaluation: PageSpeedEvaluation = outcome.ok ? evaluatePageSpeed(outcome.response) : pageSpeedUnverified(outcome.reason, outcome.detail);
-    const results = [...report.results, ...evaluation.results];
+    // The HTML checks Lighthouse repeated on the finished page take its outcome (M7).
+    const results = [...withRenderedPage(report.results, evaluation.rendered), ...evaluation.results];
     const status = evaluation.summary.performance === null ? "partial" : "done";
     await completeScan(id, results, evaluation.summary, scoresOf(results, evaluation.summary), status);
     // How long the second phase takes on Vercel, against maxDuration (ADR-0003).

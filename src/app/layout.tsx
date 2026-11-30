@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 
 import { bricolage, hanken } from "@/app/fonts/fonts";
 import { SiteHeader } from "@/components/layout/site-header";
+import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "YuSure",
-  description: "Analizza la salute di un sito web: sicurezza, performance, SEO e accessibilità.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_TITLE, template: "%s — YuSure" },
+  description: SITE_DESCRIPTION,
+  // No canonical and no og:url here: each public page sets its own, so reports do not inherit the Home's.
+  openGraph: { type: "website", locale: "it_IT", siteName: "YuSure", title: SITE_TITLE, description: SITE_DESCRIPTION },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -44,7 +44,23 @@ export type PageSpeedSummary = {
 /** A JPEG of the page `timing` ms after the load started. */
 export type Frame = { timing: number; data: string };
 
-export type PageSpeedEvaluation = { results: CheckResult[]; summary: PageSpeedSummary };
+/**
+ * `rendered`: what Lighthouse found, on the page as the browser builds it, for the audits that
+ * YuSure's own HTML checks repeat (RENDERED_AUDITS). Not saved: it corrects those checks (M7).
+ */
+export type PageSpeedEvaluation = { results: CheckResult[]; summary: PageSpeedSummary; rendered?: RenderedAudits };
+export type RenderedAudits = Record<string, { failing: number; snippets: string[] } | undefined>;
+
+/**
+ * YuSure's HTML checks and the Lighthouse audits that check the same thing on the finished page.
+ * Found in M7 on a real shop: labels and names added by JavaScript (a carousel's arrows, for one)
+ * are missing from the HTML YuSure reads but there for visitors, and Lighthouse sees them.
+ */
+export const RENDERED_AUDITS = {
+  imageAlt: ["image-alt"],
+  formLabels: ["label", "select-name"],
+  accessibleNames: ["button-name", "link-name"],
+} as const;
 
 // web.dev thresholds (good, poor); TBT has Lighthouse's. CLS from CrUX comes ×100 (distribution edges 10 and 25).
 const LCP_MS = [2500, 4000] as const;
@@ -68,6 +84,11 @@ const SNIPPETS_SHOWN = 5;
 const number = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const twoDecimals = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const seconds = (ms: number) => `${number.format(ms / 1000)} s`;
+// LCP to the tenth, except just over a threshold: 2,504 s reads "più di 2,5 s", never a plain 2,5 s graded "attenzione".
+const lcpSeconds = (ms: number) => {
+  const edge = LCP_MS.find((e) => ms > e && Math.round(ms / 100) * 100 === e);
+  return edge ? `più di ${seconds(edge)}` : seconds(ms);
+};
 const millis = (ms: number) => `${Math.round(ms)} ms`;
 
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
@@ -112,6 +133,7 @@ export function evaluatePageSpeed(response: PageSpeedResponse): PageSpeedEvaluat
 
   return {
     results: [...times, ...opportunities(lighthouse.categories?.performance, audits), ...accessibilityResults(lighthouse.categories?.accessibility, audits)],
+    rendered: renderedAudits(audits),
     summary: {
       performance: categoryScore(lighthouse.categories?.performance),
       accessibility: categoryScore(lighthouse.categories?.accessibility),
@@ -140,7 +162,7 @@ function fieldResults({ lcp, clsTimes100, inp, origin }: NonNullable<ReturnType<
   const source = `Dati di utenti reali (Chrome UX Report, 75° percentile${origin ? ", di tutto il sito, non di questa pagina" : ""})`;
   const cls = clsTimes100 / 100;
   return [
-    { id: "lcp", outcome: grade(lcp, LCP_MS), values: { value: seconds(lcp) }, found: [`${source}: ${lcp} ms`] },
+    { id: "lcp", outcome: grade(lcp, LCP_MS), values: { value: lcpSeconds(lcp) }, found: [`${source}: ${lcp} ms`] },
     // Graded on the integer: 10 and 25 are exact there, 0.1 and 0.25 are not in floating point.
     {
       id: "cls",
@@ -164,7 +186,7 @@ function labResults(audits: Record<string, Audit | undefined>): CheckResult[] {
     } satisfies CheckResult;
   };
   return [
-    lab("lcp", "largest-contentful-paint", LCP_MS, seconds),
+    lab("lcp", "largest-contentful-paint", LCP_MS, lcpSeconds),
     lab("cls", "cumulative-layout-shift", CLS, (v) => twoDecimals.format(v)),
     unverifiedResult("inp", "no_field_data", "Chrome UX Report: nessun dato per questa pagina né per il sito"),
     lab("tbt", "total-blocking-time", TBT_MS, millis),
@@ -240,7 +262,9 @@ function accessibilityResults(category: Category | undefined, audits: Record<str
           : [`Lighthouse color-contrast: ${contrastAudit.scoreDisplayMode === "notApplicable" ? "nessun testo da controllare" : "superato"}`],
       };
 
-  const others = failed.filter((f) => f.id !== "color-contrast");
+  // The audits YuSure's own checks repeat are not counted twice: they correct those checks (renderedAudits).
+  const repeated: readonly string[] = Object.values(RENDERED_AUDITS).flat();
+  const others = failed.filter((f) => f.id !== "color-contrast" && !repeated.includes(f.id));
   const otherResult: CheckResult = {
     id: "lighthouseAccessibility",
     outcome: byCount(others.length),
@@ -252,4 +276,46 @@ function accessibilityResults(category: Category | undefined, audits: Record<str
       : ["Lighthouse: nessun altro controllo di accessibilità fallito"],
   };
   return [contrast, otherResult];
+}
+
+/** The audits of RENDERED_AUDITS that Lighthouse ran: how many elements fail, and a few of them. */
+function renderedAudits(audits: Record<string, Audit | undefined>): RenderedAudits {
+  const ids: readonly string[] = Object.values(RENDERED_AUDITS).flat();
+  return Object.fromEntries(
+    ids.flatMap((id) => {
+      const audit = audits[id];
+      if (!audit) return [];
+      // notApplicable: no such element on the finished page, so nothing fails.
+      if (audit.scoreDisplayMode === "notApplicable") return [[id, { failing: 0, snippets: [] }]];
+      if (!isNumber(audit.score)) return [];
+      const items = audit.score < 1 ? (audit.details?.items ?? []) : [];
+      const snippets = items.flatMap((item) => (typeof item.node?.snippet === "string" ? [item.node.snippet] : [])).slice(0, SNIPPETS_SHOWN);
+      return [[id, { failing: audit.score < 1 ? Math.max(1, items.length) : 0, snippets }]];
+    }),
+  );
+}
+
+/**
+ * The first phase's HTML checks, corrected by Lighthouse where it checked the same thing on the
+ * finished page (RENDERED_AUDITS): its outcome counts, because it is what visitors get. A check
+ * whose audits Lighthouse did not run stays as YuSure read it.
+ */
+export function withRenderedPage(results: readonly CheckResult[], rendered: RenderedAudits | undefined): CheckResult[] {
+  if (!rendered) return [...results];
+  return results.map((result) => {
+    const auditIds = (RENDERED_AUDITS as Record<string, readonly string[]>)[result.id];
+    if (!auditIds) return result;
+    const audits = auditIds.map((id) => rendered[id]);
+    if (audits.some((audit) => audit === undefined)) return result;
+    const failing = audits.reduce((sum, audit) => sum + audit!.failing, 0);
+    const note = `Lighthouse, sulla pagina finita (${auditIds.join(", ")}): ${failing === 0 ? "superato" : `${failing} elementi senza`}`;
+    // A form field without a label is a problem even alone (decided in M4).
+    const outcome: Outcome = failing === 0 ? "ok" : result.id === "formLabels" ? "problem" : byCount(failing);
+    const before = result.outcome === "unverified" ? [] : [`HTML letto da YuSure: ${result.found[0] ?? ""}`];
+    return {
+      id: result.id,
+      outcome,
+      found: [note, ...audits.flatMap((audit) => audit!.snippets).slice(0, SNIPPETS_SHOWN), ...before],
+    };
+  });
 }

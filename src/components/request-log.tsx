@@ -1,3 +1,4 @@
+import { BreakableUrl } from "@/components/breakable-url";
 import { fillText, WAIT_TEXTS } from "@/lib/checks/catalog";
 
 // One line every 350 ms, as in a terminal; with reduced motion they are all there at once (globals.css).
@@ -31,7 +32,7 @@ export function RequestLog({ address }: { address: URL }) {
       <ol className="flex flex-col gap-1.5 rounded-xl bg-surface-raised p-4 font-mono text-sm">
         {lines.map(([request, meaning], i) => (
           <li key={request} className="reveal flex flex-col sm:flex-row sm:gap-3" style={{ animationDelay: `${i * LINE_DELAY_MS}ms` }}>
-            <span className="break-all text-ink">{request}</span>
+            <BreakableUrl url={request} className="text-ink" />
             <span className="font-sans text-ink-muted">{meaning}</span>
           </li>
         ))}

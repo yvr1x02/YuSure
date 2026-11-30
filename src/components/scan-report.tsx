@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 
+import { BreakableUrl } from "@/components/breakable-url";
 import { PageSkeleton } from "@/components/page-outline";
 import { WaitingPanel } from "@/components/waiting-panel";
 
@@ -113,6 +114,7 @@ export function ScanReport({
           report.results,
           sections.map(({ section }) => section),
           pending,
+          Object.fromEntries(sections.flatMap(({ section, score }) => ("value" in score ? [[section, score.value]] : []))),
         )}
       />
       <SectionCards sections={sections} pending={pending} />
@@ -173,7 +175,8 @@ function SectionCards({ sections, pending }: { sections: { section: Section; sco
                   </>
                 ) : (
                   <span className="text-sm text-ink-muted">
-                    {pending && section === "performance" ? REPORT_TEXTS.measuring : REPORT_TEXTS.noScore}
+                    {/* Accessibility waits for Lighthouse too when YuSure could not read the page itself. */}
+                    {pending && (section === "performance" || section === "accessibility") ? REPORT_TEXTS.measuring : REPORT_TEXTS.noScore}
                   </span>
                 )}
               </a>
@@ -182,21 +185,6 @@ function SectionCards({ sections, pending }: { sections: { section: Section; sco
         })}
       </ul>
     </nav>
-  );
-}
-
-/** The address, allowed to wrap only after the scheme, between domain parts and path segments. */
-function BreakableUrl({ url }: { url: string }) {
-  const parts = url.split(/(?<=:\/\/|[./?&=])/);
-  return (
-    <span className="[overflow-wrap:normal] [word-break:normal]">
-      {parts.map((part, i) => (
-        <Fragment key={i}>
-          {i > 0 && <wbr />}
-          {part}
-        </Fragment>
-      ))}
-    </span>
   );
 }
 
@@ -256,8 +244,11 @@ function ReportSummary({ summary }: { summary: Summary }) {
 /** The wait for PageSpeed (docs/DESIGN.md, "L'attesa"): the page as YuSure read it, what Google does, the time. */
 function PendingPerformance({ report }: { report: Report }) {
   return (
-    <section aria-labelledby="section-performance" className="flex flex-col gap-3">
-      <h2 id="section-performance" className="text-xl font-semibold">
+    <section aria-labelledby="section-performance" className="flex scroll-mt-6 flex-col gap-3 pt-6">
+      <h2 id="section-performance" className="flex items-baseline gap-3 text-2xl font-semibold">
+        <span aria-hidden="true" className="font-display text-3xl font-extralight text-ink-subtle tabular-nums">
+          {CHAPTERS.performance}
+        </span>
         {SECTION_LABELS.performance}
       </h2>
       <p role="status" className="max-w-text">
@@ -489,8 +480,8 @@ function ResultItem({ result }: { result: CheckResult }) {
             <div>
               <dt className="font-medium">Documentazione</dt>
               <dd>
-                <a href={check.docs} className="break-all text-ink-accent underline underline-offset-4">
-                  {check.docs}
+                <a href={check.docs} className="text-ink-accent underline underline-offset-4">
+                  <BreakableUrl url={check.docs} />
                 </a>
               </dd>
             </div>

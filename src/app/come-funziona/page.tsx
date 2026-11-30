@@ -1,8 +1,18 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Come funziona — YuSure",
-  description: "Cosa controlla YuSure, cosa non fa e quali dati salva.",
+  title: "Come funziona",
+  description:
+    "Cosa controlla YuSure su sicurezza, velocità, SEO e accessibilità, cosa non fa mai e quali dati salva di chi lo usa.",
+  alternates: { canonical: "/come-funziona" },
+  openGraph: {
+    type: "website",
+    locale: "it_IT",
+    siteName: "YuSure",
+    url: "/come-funziona",
+    title: "Come funziona — YuSure",
+    description: "Cosa controlla YuSure, cosa non fa mai e quali dati salva di chi lo usa.",
+  },
 };
 
 export default function HowItWorks() {
