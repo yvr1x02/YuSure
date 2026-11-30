@@ -257,8 +257,11 @@ function ReportSummary({ summary }: { summary: Summary }) {
 /** The wait for PageSpeed (docs/DESIGN.md, "L'attesa"): the page as YuSure read it, what Google does, the time. */
 function PendingPerformance({ report }: { report: Report }) {
   return (
-    <section aria-labelledby="section-performance" className="flex flex-col gap-3">
-      <h2 id="section-performance" className="text-xl font-semibold">
+    <section aria-labelledby="section-performance" className="flex scroll-mt-6 flex-col gap-3 pt-6">
+      <h2 id="section-performance" className="flex items-baseline gap-3 text-2xl font-semibold">
+        <span aria-hidden="true" className="font-display text-3xl font-extralight text-ink-subtle tabular-nums">
+          {CHAPTERS.performance}
+        </span>
         {SECTION_LABELS.performance}
       </h2>
       <p role="status" className="max-w-text">
