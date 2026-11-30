@@ -162,6 +162,8 @@ describe("page checks: which version is read (SPEC, regole comuni)", () => {
     const { report, byId } = await scan(site(httpsPage, { "http://esempio.it/": toHttps }));
     expect(report.readOverHttp).toBeUndefined();
     expect(report.errorStatus).toBeUndefined();
+    // The shape of the page read, for the waiting screen (M6).
+    expect(report.outline).toMatchObject({ url: "https://esempio.it/", status: 200, headers: { server: "via-https" } });
     expect(byId.exposedVersions.found[0]).toBe("Server: via-https");
     expect(byId.hsts.outcome).toBe("warning");
   });
@@ -190,9 +192,10 @@ describe("page checks: which version is read (SPEC, regole comuni)", () => {
   });
 
   it("6. reads no page when both refuse the connection, keeping the M1 outcomes", async () => {
-    const { byId, pageResults } = await scan(
+    const { report, byId, pageResults } = await scan(
       site(fail("connection_refused"), { "http://esempio.it/": fail("connection_refused") }),
     );
+    expect(report.outline).toBeUndefined();
     expect(byId.https.outcome).toBe("problem");
     expect(byId.httpRedirect.outcome).toBe("warning");
     expect(pageResults.every((r) => r.outcome === "unverified" && r.reason === "page_unreachable")).toBe(true);

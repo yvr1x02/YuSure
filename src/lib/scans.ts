@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { cacheKey, normalizedDomain } from "@/lib/cache-key";
 import { CATALOG_VERSION } from "@/lib/checks/catalog";
+import type { PageOutline } from "@/lib/checks/outline";
 import type { PageSpeedSummary } from "@/lib/checks/pagespeed";
 import type { CheckResult } from "@/lib/checks/result";
 import type { ScanReport } from "@/lib/checks/scan";
@@ -27,6 +28,7 @@ type ChecksColumn = {
   catalogVersion: number;
   readOverHttp?: string;
   errorStatus?: number;
+  outline?: PageOutline;
   results: CheckResult[];
   pagespeed?: PageSpeedSummary;
 };
@@ -59,6 +61,7 @@ export async function saveScan(address: URL, report: ScanReport): Promise<string
     catalogVersion: CATALOG_VERSION,
     readOverHttp: report.readOverHttp,
     errorStatus: report.errorStatus,
+    outline: report.outline,
     results: report.results,
   };
   await pool.query(
@@ -100,6 +103,7 @@ export async function findScan(id: string): Promise<SavedScan | undefined> {
       scannedAt: row.created_at.toISOString(),
       ...(row.checks.readOverHttp && { readOverHttp: row.checks.readOverHttp }),
       ...(row.checks.errorStatus && { errorStatus: row.checks.errorStatus }),
+      ...(row.checks.outline && { outline: row.checks.outline }),
       results: row.checks.results,
     },
     scores: row.scores,

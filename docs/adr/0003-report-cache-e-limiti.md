@@ -32,8 +32,16 @@ Una tabella `scans` su Neon. Lo schema reale è in [`migrations/`](../../migrati
 | `url` | la versione `https://` dell'indirizzo inserito, cioè quella analizzata, **prima** dei redirect; dove porta la pagina si legge nei dettagli tecnici dei controlli |
 | `created_at` | data della scansione |
 | `status` | `running`, `done`, `partial`; fino a M4 si scriveva solo `done`. Da M5 la scansione si salva `running`; quando PageSpeed risponde diventa `done`, o `partial` se PageSpeed non dà una misura (motivo nei risultati). Un report ancora `running` oltre la durata massima della scansione si mostra come interrotto, senza scriverlo |
-| `checks` | JSON `{ catalogVersion, readOverHttp?, results, pagespeed? }`: la versione del catalogo dei controlli, l'indirizzo http se la pagina è stata letta così, i risultati grezzi, e da M5 i punteggi di Lighthouse con la provenienza dei tempi (utenti reali della pagina o del sito, oppure laboratorio) |
+| `checks` | JSON `{ catalogVersion, readOverHttp?, errorStatus?, outline?, results, pagespeed? }`: la versione del catalogo dei controlli, l'indirizzo http se la pagina è stata letta così, i risultati grezzi, e da M5 i punteggi di Lighthouse con la provenienza dei tempi (utenti reali della pagina o del sito, oppure laboratorio); `errorStatus` è lo stato 4xx o 5xx della pagina letta (avviso in testa al report, M5); `outline` è la forma della pagina letta (M6, sotto) |
 | `scores` | punteggi per sezione, calcolati al momento della scansione e aggiornati quando PageSpeed risponde; il totale non si salva, si calcola quando il report si apre (M5) |
+
+**Forma della pagina (`outline`, decisa il 2026-11-30, M6).** Serve allo schermo che aspetta PageSpeed, per disegnare lo scheletro della pagina analizzata con cose vere. Limiti, verificati dai test di `src/lib/checks/outline.ts`:
+- solo dati già letti nella prima fase, senza richieste in più: indirizzo dopo i redirect, stato, peso dell'HTML, quattro header (`Content-Type`, `Content-Encoding`, `Cache-Control`, `Server`), `lang`, se la pagina si costruisce nel browser;
+- title e titoli `h1`–`h3` in ordine, ognuno troncato a 80 caratteri, al massimo 20 titoli; anche i valori degli header sono troncati a 80 caratteri;
+- immagini, link, pulsanti, campi dei moduli, script e fogli di stile solo come conteggi: niente indirizzi delle immagini, testi alternativi, destinazioni o testi dei link;
+- mai il testo dei paragrafi.
+
+Fa parte dei risultati della scansione (CLAUDE.md, "Privacy": si salvano solo l'indirizzo scansionato e i risultati) ed è tutto ciò che il sito mostra a chiunque: qualche centinaio di byte per report. I report precedenti non ce l'hanno.
 
 E una tabella `scan_requests` per il limite per IP: `ip_hash` (HMAC dell'IP, mai l'IP) e `created_at`.
 
