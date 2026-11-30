@@ -1005,6 +1005,8 @@ export const SCORE_TEXTS = {
 
 /** The report page around the results (SPEC, "Report"). */
 export const REPORT_TEXTS = {
+  signature: "Un progetto di Yuri Impellizzeri",
+  signatureUrl: "https://github.com/yvr1x02",
   passed: "{count} controlli superati",
   passedOne: "1 controllo superato",
   sectionsNav: "Le sezioni del report",

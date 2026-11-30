@@ -128,6 +128,12 @@ export function ScanReport({
           {section === "security" && pending && <PendingPerformance report={report} />}
         </Fragment>
       ))}
+      {/* A neutral signature, no invitation to propose work (ADR-0003, Vercel Hobby). */}
+      <p className="mt-8 border-t border-edge-subtle pt-6 text-sm text-ink-subtle">
+        <a href={REPORT_TEXTS.signatureUrl} className="underline-offset-4 hover:text-ink hover:underline">
+          {REPORT_TEXTS.signature}
+        </a>
+      </p>
     </section>
   );
 }

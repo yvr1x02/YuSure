@@ -293,6 +293,14 @@ describe("ScanReport with PageSpeed (M5)", () => {
   });
 });
 
+describe("Signature", () => {
+  it("ends the report with a neutral signature, without inviting to propose work", () => {
+    expect(html).toContain('href="https://github.com/yvr1x02"');
+    expect(text).toContain("Un progetto di Yuri Impellizzeri");
+    expect(text).not.toMatch(/contattami|preventivo/i);
+  });
+});
+
 describe("Filmstrip", () => {
   it("keeps only the frames where the page changed", () => {
     const frames = [
