@@ -1,6 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
+import pg from "pg";
 
-import { FRESH_REPORT_ID, OLD_REPORT_ID, RECENT_OLD_REPORT_ID } from "./fixtures";
+import {
+  FRESH_REPORT_ID,
+  INTERRUPTED_REPORT_ID,
+  OLD_REPORT_ID,
+  PAGESPEED_RESULTS,
+  PAGESPEED_SUMMARY,
+  PENDING_REPORT_ID,
+  RECENT_OLD_REPORT_ID,
+} from "./fixtures";
 
 // Reports saved by global-setup.ts: no test here scans a real site.
 
@@ -71,3 +80,46 @@ for (const id of ["AAAAAAAAAAAAAAAAAAAAAA", "sconosciuto"]) {
     await expect(noindexMeta(page)).toBeAttached();
   });
 }
+
+test("a complete report has Performance, its notes and the total score", async ({ page }) => {
+  await page.goto(`/report/${FRESH_REPORT_ID}`);
+  await expect(page.getByText("Punteggio complessivo")).toBeVisible();
+  const performance = page.getByRole("region", { name: "Performance" });
+  await expect(performance.getByText("64", { exact: true })).toBeVisible();
+  await expect(performance.getByText("Tempi misurati da Google su un telefono simulato", { exact: false })).toBeVisible();
+  await expect(performance.getByRole("heading", { name: "Il contenuto principale compare in 1,8 s" })).toBeVisible();
+  await expect(performance.getByRole("heading", { name: "Il browser riscarica file che potrebbe tenere da parte" })).toBeVisible();
+  await expect(page.getByText("Il punteggio è la media fra quello di Lighthouse (88) e quello dei controlli di YuSure sull'HTML (0).")).toBeVisible();
+});
+
+test("a report waiting for PageSpeed completes itself when the results are saved", async ({ page }) => {
+  const client = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+  await client.connect();
+  try {
+    // Fresh at the start of this test, whenever the setup ran.
+    await client.query("update scans set created_at = now() where id = $1", [PENDING_REPORT_ID]);
+    await page.goto(`/report/${PENDING_REPORT_ID}`);
+    await expect(page.getByRole("status").filter({ hasText: "Google sta misurando la pagina" })).toBeVisible();
+    await expect(page.getByText("Punteggio complessivo")).toHaveCount(0);
+
+    // What completeWithPageSpeed saves; the page asks again every 3 seconds.
+    await client.query(
+      `update scans set status = 'done',
+         checks = checks || jsonb_build_object('results', (checks->'results') || $2::jsonb, 'pagespeed', $3::jsonb),
+         scores = scores || '{"performance": {"value": 64, "partial": false}, "accessibility": {"value": 44, "partial": false}}'
+       where id = $1`,
+      [PENDING_REPORT_ID, JSON.stringify(PAGESPEED_RESULTS), JSON.stringify(PAGESPEED_SUMMARY)],
+    );
+    await expect(page.getByRole("heading", { name: "Il contenuto principale compare in 1,8 s" })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("Google sta misurando la pagina")).toHaveCount(0);
+  } finally {
+    await client.end();
+  }
+});
+
+test("a report left running past the longest scan says the measurement stopped and can be redone", async ({ page }) => {
+  await page.goto(`/report/${INTERRUPTED_REPORT_ID}`);
+  await expect(page.getByText("La misura di Google si è interrotta prima di finire").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rifai la scansione" })).toBeVisible();
+  await expect(page.getByText(/potrai rifare la scansione dal/)).toHaveCount(0);
+});

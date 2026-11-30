@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import {
   CHECKS,
@@ -16,9 +16,19 @@ import {
   type Outcome,
   type Section,
 } from "@/lib/checks/catalog";
+import type { PageSpeedSummary } from "@/lib/checks/pagespeed";
 import type { CheckResult } from "@/lib/checks/result";
 import type { ScanReport as Report } from "@/lib/checks/scan";
-import { isRecommended, SECTION_WEIGHTS, verdict, type Score, type Scores, type Unscored } from "@/lib/checks/score";
+import {
+  isRecommended,
+  SECTION_WEIGHTS,
+  sectionScore,
+  totalScore,
+  verdict,
+  type Score,
+  type Scores,
+  type Unscored,
+} from "@/lib/checks/score";
 
 // Outcome is never colour alone: icon and word too (docs/DESIGN.md, WCAG 1.4.1).
 const OUTCOME_STYLE: Record<Outcome, { icon: string; className: string }> = {
@@ -39,24 +49,33 @@ export function ScanReport({
   report,
   scores,
   catalogVersion = CATALOG_VERSION,
+  pagespeed,
+  pending = false,
   actions,
 }: {
   report: Report;
   scores: Scores;
   /** Of the saved report: an older one lacks checks added since (ADR-0003). */
   catalogVersion?: number;
+  /** Lighthouse's scores and where the times come from, once PageSpeed has answered. */
+  pagespeed?: PageSpeedSummary;
+  /** PageSpeed has not answered yet: its part shows a waiting message (ADR-0003). */
+  pending?: boolean;
   actions?: ReactNode;
 }) {
   const url = new URL(report.url);
   // Weights add up to 100 inside each section: across sections, the section's own weight counts too.
   const importance = (r: CheckResult) => CHECKS[r.id].weight * SECTION_WEIGHTS[CHECKS[r.id].section];
   const urgent = report.results.filter((r) => r.outcome === "problem").sort((a, b) => importance(b) - importance(a));
-  // Sections with a saved score, in report order; performance and the total score arrive in M5.
-  const sections = (["security", "seo", "accessibility"] as const).flatMap((section) => {
+  // Sections with a saved score, in report order. Reports before catalog v3 have no performance.
+  const sections = (["security", "performance", "seo", "accessibility"] as const).flatMap((section) => {
     const score = scores[section];
     const results = report.results.filter((r) => CHECKS[r.id].section === section);
     return score && results.length > 0 ? [{ section, score, results }] : [];
   });
+  const scored = Object.fromEntries(sections.flatMap(({ section, score }) => ("value" in score ? [[section, score]] : [])));
+  // Only once PageSpeed has answered (SPEC, "Punteggio"): not on older reports, not while waiting.
+  const total = scores.performance ? totalScore(scored) : undefined;
 
   return (
     <section aria-labelledby="report-title" className="flex flex-col gap-6">
@@ -70,6 +89,14 @@ export function ScanReport({
         </p>
         {report.readOverHttp && <p className="mt-2 max-w-text">{READ_OVER_HTTP_NOTE}</p>}
         {catalogVersion < CATALOG_VERSION && <p className="mt-2 max-w-text">{REPORT_TEXTS.olderCatalog}</p>}
+        {total && (
+          <div className="mt-4 flex flex-col gap-1">
+            <p className="font-medium">{SCORE_TEXTS.total}</p>
+            <ScoreLine score={total} />
+            {total.partial && <p className="text-ink-muted">{SCORE_TEXTS.partial}</p>}
+            <p className="text-sm text-ink-muted">{SCORE_TEXTS.totalExplained}</p>
+          </div>
+        )}
       </div>
       {actions}
       {urgent.length > 0 && (
@@ -77,8 +104,8 @@ export function ScanReport({
           <h2 className="text-xl font-semibold">{SCORE_TEXTS.urgent}</h2>
           <ul className="flex list-disc flex-col gap-1 pl-5">
             {urgent.map((result) => (
-              <li key={result.id}>
-                <a href={`#check-${result.id}`} className="underline underline-offset-4">
+              <li key={anchorOf(result)}>
+                <a href={`#${anchorOf(result)}`} className="underline underline-offset-4">
                   {headlineOf(result)}
                 </a>
               </li>
@@ -87,13 +114,66 @@ export function ScanReport({
         </div>
       )}
       {sections.map(({ section, score, results }) => (
-        <ReportSection key={section} section={section} score={score} results={results} />
+        <Fragment key={section}>
+          <ReportSection section={section} score={score} results={results} notes={notesOf(section, report.results, pagespeed, pending)} />
+          {section === "security" && pending && <PendingPerformance />}
+        </Fragment>
       ))}
     </section>
   );
 }
 
-function ReportSection({ section, score, results }: { section: Section; score: Score | Unscored; results: CheckResult[] }) {
+function PendingPerformance() {
+  return (
+    <section aria-labelledby="section-performance" className="flex flex-col gap-2">
+      <h2 id="section-performance" className="text-xl font-semibold">
+        {SECTION_LABELS.performance}
+      </h2>
+      <p role="status" className="max-w-text">
+        {SCORE_TEXTS.pagespeedPending}
+      </p>
+    </section>
+  );
+}
+
+/** Lines under a section's score that say where it comes from (decided in M5). */
+function notesOf(section: Section, results: CheckResult[], pagespeed: PageSpeedSummary | undefined, pending: boolean): string[] {
+  if (section === "accessibility") {
+    if (pending) return [SCORE_TEXTS.accessibilityPending];
+    if (pagespeed?.accessibility == null) return [];
+    const html = sectionScore(results, "accessibility");
+    return [
+      "value" in html
+        ? fillText(SCORE_TEXTS.accessibilityAverage, { lighthouse: String(pagespeed.accessibility), html: String(html.value) })
+        : SCORE_TEXTS.accessibilityLighthouseOnly,
+    ];
+  }
+  if (section !== "performance" || !pagespeed) return [];
+  const data = { field: SCORE_TEXTS.fieldData, origin: SCORE_TEXTS.originFieldData, lab: SCORE_TEXTS.labData };
+  return [...(pagespeed.performance !== null ? [SCORE_TEXTS.performanceLighthouse] : []), ...(pagespeed.data ? [data[pagespeed.data]] : [])];
+}
+
+function ScoreLine({ score }: { score: Score }) {
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-3">
+      <span className="font-display text-5xl font-extrabold">{score.value}</span>
+      <span className="sr-only"> su 100, </span>
+      <span className="font-display text-2xl font-light">{VERDICT_LABELS[verdict(score.value)]}</span>
+    </p>
+  );
+}
+
+function ReportSection({
+  section,
+  score,
+  results,
+  notes,
+}: {
+  section: Section;
+  score: Score | Unscored;
+  results: CheckResult[];
+  notes: string[];
+}) {
   return (
     <section aria-labelledby={`section-${section}`} className="flex flex-col gap-2">
       <h2 id={`section-${section}`} className="text-xl font-semibold">
@@ -101,24 +181,30 @@ function ReportSection({ section, score, results }: { section: Section; score: S
       </h2>
       {"value" in score ? (
         <>
-          <p className="flex flex-wrap items-baseline gap-x-3">
-            <span className="font-display text-5xl font-extrabold">{score.value}</span>
-            <span className="sr-only"> su 100, </span>
-            <span className="font-display text-2xl font-light">{VERDICT_LABELS[verdict(score.value)]}</span>
-          </p>
+          <ScoreLine score={score} />
           {score.capped && <p className="max-w-text">{SCORE_TEXTS.capped}</p>}
           {score.partial && <p className="text-ink-muted">{SCORE_TEXTS.partial}</p>}
         </>
       ) : (
         <p>{fillText(SCORE_TEXTS.unavailable, { unverified: String(score.unverified), checks: String(score.checks) })}</p>
       )}
+      {notes.map((note) => (
+        <p key={note} className="max-w-text text-ink-muted">
+          {note}
+        </p>
+      ))}
       <ul className="flex flex-col">
         {results.map((result) => (
-          <ResultItem key={result.id} result={result} />
+          <ResultItem key={anchorOf(result)} result={result} />
         ))}
       </ul>
     </section>
   );
+}
+
+/** Up to 3 opportunities share one check id: each gets its own anchor from Lighthouse's audit id. */
+function anchorOf(result: CheckResult): string {
+  return result.id === "opportunity" ? `check-opportunity-${result.values?.audit}` : `check-${result.id}`;
 }
 
 function textsOf(result: CheckResult) {
@@ -139,7 +225,7 @@ function ResultItem({ result }: { result: CheckResult }) {
   const explanation = texts ? texts.explanation : result.reason && ERROR_MESSAGES[result.reason];
 
   return (
-    <li id={`check-${result.id}`} className="flex scroll-mt-6 flex-col gap-2 border-t border-edge-subtle py-4 sm:flex-row sm:gap-6">
+    <li id={anchorOf(result)} className="flex scroll-mt-6 flex-col gap-2 border-t border-edge-subtle py-4 sm:flex-row sm:gap-6">
       <p className={`flex shrink-0 flex-wrap items-center gap-x-2 self-start font-medium sm:w-40 ${style.className}`}>
         <span
           aria-hidden="true"

@@ -1,12 +1,13 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG_VERSION } from "@/lib/checks/catalog";
+import type { CheckResult } from "@/lib/checks/result";
 import type { ScanReport } from "@/lib/checks/scan";
 import { scoresOf } from "@/lib/checks/score";
 import { pool } from "@/lib/db";
 import { deleteExpiredRequests, limitFromEnv, reserveScan } from "@/lib/limits";
 import { normalizeAddress } from "@/lib/safe-request";
-import { findRecentScanId, findScan, SCAN_MAX_DURATION_S, saveScan } from "@/lib/scans";
+import { completeScan, findRecentScanId, findScan, SCAN_MAX_DURATION_S, saveScan } from "@/lib/scans";
 
 import { migrate } from "../../scripts/migrate.mjs";
 
@@ -71,11 +72,27 @@ describe.skipIf(!database)("database (TEST_DATABASE_URL)", () => {
       expect(id).toMatch(/^[A-Za-z0-9_-]{22}$/);
 
       const saved = await findScan(id);
-      expect(saved).toEqual({ id, report, scores: scoresOf(report.results), catalogVersion: CATALOG_VERSION });
+      // Running until PageSpeed completes it (ADR-0003).
+      expect(saved).toEqual({ id, report, scores: scoresOf(report.results), catalogVersion: CATALOG_VERSION, status: "running" });
 
       const { rows } = await pool.query("select cache_key, domain, status, checks from scans where id = $1", [id]);
-      expect(rows[0]).toMatchObject({ cache_key: "esempio.it/menu", domain: "esempio.it", status: "done" });
+      expect(rows[0]).toMatchObject({ cache_key: "esempio.it/menu", domain: "esempio.it", status: "running" });
       expect(rows[0].checks.catalogVersion).toBe(CATALOG_VERSION);
+    });
+
+    it("completes a running report with PageSpeed's results, only once", async () => {
+      const id = await saveScan(menu, report);
+      const pagespeed = { performance: 87, accessibility: 95, data: "lab" } as const;
+      const results: CheckResult[] = [...report.results, { id: "lcp", outcome: "ok", values: { value: "1,2 s" }, found: ["lab: 1,2 s"] }];
+      await completeScan(id, results, pagespeed, scoresOf(results, pagespeed), "done");
+
+      const saved = await findScan(id);
+      expect(saved).toMatchObject({ status: "done", pagespeed, report: { results }, catalogVersion: CATALOG_VERSION });
+      expect(saved?.scores.performance).toEqual({ value: 87, partial: false });
+
+      // A second answer (a retried after()) changes nothing.
+      await completeScan(id, report.results, { performance: null, accessibility: null }, scoresOf(report.results), "partial");
+      expect(await findScan(id)).toEqual(saved);
     });
 
     it("finds nothing for an unknown or malformed id", async () => {

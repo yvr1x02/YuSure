@@ -31,9 +31,9 @@ Una tabella `scans` su Neon. Lo schema reale è in [`migrations/`](../../migrati
 | `domain` | dominio normalizzato (minuscolo, senza `www.`) |
 | `url` | la versione `https://` dell'indirizzo inserito, cioè quella analizzata, **prima** dei redirect; dove porta la pagina si legge nei dettagli tecnici dei controlli |
 | `created_at` | data della scansione |
-| `status` | `running`, `done`, `partial`; fino a M4 si scrive solo `done`, gli altri servono con PageSpeed (M5) |
-| `checks` | JSON `{ catalogVersion, readOverHttp?, results }`: la versione del catalogo dei controlli, l'indirizzo http se la pagina è stata letta così, i risultati grezzi |
-| `scores` | punteggi per sezione, calcolati al momento della scansione; il totale arriva con tutte le sezioni (M5) |
+| `status` | `running`, `done`, `partial`; fino a M4 si scriveva solo `done`. Da M5 la scansione si salva `running`; quando PageSpeed risponde diventa `done`, o `partial` se PageSpeed non dà una misura (motivo nei risultati). Un report ancora `running` oltre la durata massima della scansione si mostra come interrotto, senza scriverlo |
+| `checks` | JSON `{ catalogVersion, readOverHttp?, results, pagespeed? }`: la versione del catalogo dei controlli, l'indirizzo http se la pagina è stata letta così, i risultati grezzi, e da M5 i punteggi di Lighthouse con la provenienza dei tempi (utenti reali della pagina o del sito, oppure laboratorio) |
+| `scores` | punteggi per sezione, calcolati al momento della scansione e aggiornati quando PageSpeed risponde; il totale non si salva, si calcola quando il report si apre (M5) |
 
 E una tabella `scan_requests` per il limite per IP: `ip_hash` (HMAC dell'IP, mai l'IP) e `created_at`.
 

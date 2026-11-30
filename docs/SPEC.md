@@ -87,6 +87,13 @@ Dall'API di PageSpeed Insights (Lighthouse), per mobile:
 - **INP** (buono ≤ 200 ms) e i valori reali solo se l'API restituisce i dati degli utenti di Chrome; se mancano, il report lo dice;
 - le 3 opportunità di miglioramento con il risparmio maggiore.
 
+Regole decise in M5 (soglie in `src/lib/checks/pagespeed.ts`, testi nel catalogo):
+
+- **Dati di utenti reali o di laboratorio.** Se il Chrome UX Report ha LCP, CLS e INP (75° percentile, anche di tutto il sito quando la pagina da sola non basta), i tre tempi vengono da lì, con la nota "dati di utenti reali". Se ne manca anche uno, LCP e CLS vengono dal laboratorio di Lighthouse, INP è "non verificato" (troppo poco traffico per avere dati reali) e al suo posto c'è il **TBT**. Field e laboratorio non si mescolano.
+- **Soglie:** quelle di web.dev, con "attenzione" fino al limite di "da migliorare" e "problema" oltre: LCP 2,5 / 4 s, CLS 0,1 / 0,25, INP 200 / 500 ms; per il TBT quelle di Lighthouse, 200 / 600 ms.
+- **Opportunità:** gli audit di Lighthouse non superati (punteggio sotto 0,9) che stimano un risparmio di tempo su LCP, FCP o TBT; si mostrano le 3 con il risparmio maggiore, come "Consigliato". Per le 8 più frequenti la frase è nel catalogo, per le altre si usa il titolo italiano di Lighthouse.
+- Google ha annunciato che toglierà i dati del Chrome UX Report da questa API: quando succede, il report passa da solo ai dati di laboratorio.
+
 ### SEO
 
 | Controllo | Gravità se manca |
@@ -117,11 +124,11 @@ Regole decise in M4:
 ### Accessibilità
 
 - Dall'HTML: immagini senza `alt`, campi dei form senza etichetta, link e pulsanti senza testo.
-- Da Lighthouse (stessa chiamata della Performance): punteggio Accessibilità e i controlli falliti, compreso il contrasto.
+- Da Lighthouse (stessa chiamata della Performance): punteggio Accessibilità e i controlli falliti, compreso il contrasto. Decisi in M5: il contrasto è un controllo a sé (1–2 elementi attenzione, da 3 problema); gli altri audit falliti stanno in un unico controllo con l'elenco nei dettagli tecnici (1–2 attenzione, da 3 problema).
 
 Regole decise in M4, per la parte dall'HTML:
 
-- **Pesi** (sommano a 100 finché non arriva Lighthouse, in M5): immagini 35, etichette dei campi 35, link e pulsanti 30.
+- **Pesi** dei controlli dall'HTML (sommano a 100): immagini 35, etichette dei campi 35, link e pulsanti 30. I controlli letti da Lighthouse non pesano: conta il punteggio di Lighthouse (sotto, "Punteggio").
 - **Immagini senza `alt`:** 1–2 attenzione, da 3 problema. `alt=""` è giusto per le immagini decorative; non si contano quelle con `role="presentation"` o `"none"` o dentro `aria-hidden="true"`.
 - **Campi senza etichetta:** anche uno solo è un problema. Contano `<label for>`, la `<label>` che contiene il campo, `aria-label`, `aria-labelledby` e `title`; il placeholder no. Pulsanti e campi nascosti non sono campi.
 - **Link e pulsanti senza nome** (`a[href]`, `button`, `role="button"`): 1–2 attenzione, da 3 problema. Il nome viene dal testo, da `aria-label`, `aria-labelledby`, `title`, da un'immagine con `alt` o dal `<title>` di un SVG.
@@ -134,8 +141,8 @@ Decise in M4. Una pagina con un contenitore dell'app vuoto (`#root`, `#app`, `#_
 
 - Ogni sezione va da 0 a 100: si parte da 100 e si toglie il peso dei controlli non superati, secondo l'esito: un problema toglie tutto il peso, un'attenzione metà. I pesi stanno nel catalogo; quelli di Sicurezza sommano a 100.
 - Formula (decisa in M2): `arrotonda(100 × (pesi verificati − punti persi) ÷ pesi verificati)`, dove "pesi verificati" è la somma dei pesi dei controlli non "non verificati". Esempio: 19 punti persi su 100 danno 81; se il controllo del redirect (peso 12) non si può eseguire, 19 su 88 danno 78, parziale.
-- Performance e Accessibilità usano il punteggio di Lighthouse, corretto dai controlli propri dove ci sono.
-- Il punteggio totale è la media pesata delle quattro sezioni: Sicurezza 35%, Performance 25%, SEO 25%, Accessibilità 15%. Si calcola dai punteggi delle sezioni già arrotondati; una sezione senza punteggio esce dalla media, i pesi delle altre si ricalcolano e il totale è parziale. Se le sezioni con un punteggio pesano meno della metà (meno di 50 su 100), niente totale. Si mostra da M5, quando ci sono tutte le sezioni.
+- Performance e Accessibilità usano il punteggio di Lighthouse, corretto dai controlli propri dove ci sono. Deciso in M5: la Performance è il punteggio di Lighthouse; l'Accessibilità è la media fra il punteggio di Lighthouse e quello dei controlli dall'HTML, arrotondati, con una riga nel report che lo dice. Se i controlli dall'HTML non hanno punteggio (pagina costruita nel browser), vale solo Lighthouse; se Lighthouse non ne dà, restano i controlli dall'HTML, con il punteggio parziale.
+- Il punteggio totale è la media pesata delle quattro sezioni: Sicurezza 35%, Performance 25%, SEO 25%, Accessibilità 15%. Si calcola dai punteggi delle sezioni già arrotondati; una sezione senza punteggio esce dalla media, i pesi delle altre si ricalcolano e il totale è parziale. Se le sezioni con un punteggio pesano meno della metà (meno di 50 su 100), niente totale. Si mostra da M5, quando PageSpeed ha risposto (non sui report precedenti né durante l'attesa), e si calcola quando il report si apre dai punteggi delle sezioni salvati.
 - I controlli "non verificati" non contano: il punteggio si calcola sugli altri e il report dice che è parziale.
 - **Tetto della SEO** (deciso in M4): con `noindex`, o con un `robots.txt` che blocca tutto, il punteggio SEO non supera 40 (Critico), qualunque sia il resto, e il report spiega perché sotto il punteggio. Un punteggio già più basso resta com'è. Le regole stanno in `SCORE_CAPS` nel catalogo.
 - **Copertura minima** (decisa in M3): se i controlli verificati di una sezione pesano meno della metà del peso totale della sezione, la sezione non ha né punteggio né giudizio. Il report scrive "Punteggio non disponibile" con il motivo: quanti controlli non si sono potuti eseguire, su quanti. Esattamente la metà basta. Caso che l'ha fatta nascere: `neverssl.com` il 2026-11-26, con https che chiude la connessione e http in timeout, aveva verificati solo i due controlli sul certificato (24 su 100) e risultava "100, Buono".

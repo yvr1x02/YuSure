@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { cacheKey, normalizedDomain } from "@/lib/cache-key";
 import { CATALOG_VERSION } from "@/lib/checks/catalog";
+import type { PageSpeedSummary } from "@/lib/checks/pagespeed";
 import type { CheckResult } from "@/lib/checks/result";
 import type { ScanReport } from "@/lib/checks/scan";
 import { scoresOf, type Scores } from "@/lib/checks/score";
@@ -10,9 +11,19 @@ import { pool } from "@/lib/db";
 /** 16 random bytes in base64url: the report's link, not guessable (ADR-0003). */
 const REPORT_ID = /^[A-Za-z0-9_-]{22}$/;
 
-export type SavedScan = { id: string; report: ScanReport; scores: Scores; catalogVersion: number };
+/** running: PageSpeed has not answered yet; partial: it gave no usable measurement (ADR-0003). */
+export type ScanStatus = "running" | "done" | "partial";
 
-type ChecksColumn = { catalogVersion: number; readOverHttp?: string; results: CheckResult[] };
+export type SavedScan = {
+  id: string;
+  report: ScanReport;
+  scores: Scores;
+  catalogVersion: number;
+  status: ScanStatus;
+  pagespeed?: PageSpeedSummary;
+};
+
+type ChecksColumn = { catalogVersion: number; readOverHttp?: string; results: CheckResult[]; pagespeed?: PageSpeedSummary };
 
 /**
  * Longest a scan can run, PageSpeed included: the pages using the scan action export it as maxDuration (ADR-0003).
@@ -35,7 +46,7 @@ export async function findRecentScanId(address: URL): Promise<string | undefined
   return rows[0]?.id;
 }
 
-/** Saves a finished scan with its scores and returns the new report id. */
+/** Saves the first phase of a scan, "running" until PageSpeed completes it, and returns the new report id. */
 export async function saveScan(address: URL, report: ScanReport): Promise<string> {
   const id = randomBytes(16).toString("base64url");
   const checks: ChecksColumn = {
@@ -45,17 +56,32 @@ export async function saveScan(address: URL, report: ScanReport): Promise<string
   };
   await pool.query(
     `insert into scans (id, cache_key, domain, url, created_at, status, checks, scores)
-     values ($1, $2, $3, $4, $5, 'done', $6, $7)`,
+     values ($1, $2, $3, $4, $5, 'running', $6, $7)`,
     [id, cacheKey(address), normalizedDomain(address), report.url, report.scannedAt, checks, scoresOf(report.results)],
   );
   return id;
 }
 
+/** Adds PageSpeed's results to a report, once: a report no longer running is left as it is. */
+export async function completeScan(
+  id: string,
+  results: CheckResult[],
+  pagespeed: PageSpeedSummary,
+  scores: Scores,
+  status: Exclude<ScanStatus, "running">,
+): Promise<void> {
+  await pool.query(
+    `update scans set checks = checks || jsonb_build_object('results', $2::jsonb, 'pagespeed', $3::jsonb), scores = $4, status = $5
+     where id = $1 and status = 'running'`,
+    [id, JSON.stringify(results), JSON.stringify(pagespeed), scores, status],
+  );
+}
+
 export async function findScan(id: string): Promise<SavedScan | undefined> {
   // Anything else cannot be a report: no query for it.
   if (!REPORT_ID.test(id)) return undefined;
-  const { rows } = await pool.query<{ url: string; created_at: Date; checks: ChecksColumn; scores: Scores }>(
-    "select url, created_at, checks, scores from scans where id = $1",
+  const { rows } = await pool.query<{ url: string; created_at: Date; status: ScanStatus; checks: ChecksColumn; scores: Scores }>(
+    "select url, created_at, status, checks, scores from scans where id = $1",
     [id],
   );
   const row = rows[0];
@@ -70,5 +96,7 @@ export async function findScan(id: string): Promise<SavedScan | undefined> {
     },
     scores: row.scores,
     catalogVersion: row.checks.catalogVersion,
+    status: row.status,
+    ...(row.checks.pagespeed && { pagespeed: row.checks.pagespeed }),
   };
 }

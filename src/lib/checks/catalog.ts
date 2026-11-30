@@ -999,7 +999,7 @@ export const SCORE_TEXTS = {
   accessibilityAverage:
     "Il punteggio è la media fra quello di Lighthouse ({lighthouse}) e quello dei controlli di YuSure sull'HTML ({html}).",
   accessibilityLighthouseOnly:
-    "Il punteggio è quello di Lighthouse: la pagina si costruisce nel browser e i controlli di YuSure sull'HTML non si sono potuti fare.",
+    "Il punteggio è quello di Lighthouse: i controlli di YuSure sull'HTML non si sono potuti fare.",
   pagespeedPending: "Google sta misurando la pagina: i risultati compaiono qui da soli tra poco.",
   accessibilityPending: "Google sta ancora controllando la pagina: il punteggio può cambiare.",
 };
