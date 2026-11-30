@@ -166,3 +166,16 @@ describe("pageSpeedUnverified", () => {
     expect(summary).toEqual({ performance: null, accessibility: null });
   });
 });
+
+describe("times shown", () => {
+  it("say «più di» just over a threshold, so 2,504 s never reads as a 2,5 s graded attenzione", () => {
+    const fixture = structuredClone(labOnly) as PageSpeedResponse;
+    const audit = fixture.lighthouseResult!.audits!["largest-contentful-paint"]!;
+    audit.numericValue = 2504;
+    const lcp = evaluatePageSpeed(fixture).results.find((r) => r.id === "lcp")!;
+    expect(lcp.outcome).toBe("warning");
+    expect(lcp.values?.value).toBe("più di 2,5 s");
+    audit.numericValue = 2600;
+    expect(evaluatePageSpeed(fixture).results.find((r) => r.id === "lcp")!.values?.value).toBe("2,6 s");
+  });
+});

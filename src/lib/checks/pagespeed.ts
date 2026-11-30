@@ -68,6 +68,11 @@ const SNIPPETS_SHOWN = 5;
 const number = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const twoDecimals = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const seconds = (ms: number) => `${number.format(ms / 1000)} s`;
+// LCP to the tenth, except just over a threshold: 2,504 s reads "più di 2,5 s", never a plain 2,5 s graded "attenzione".
+const lcpSeconds = (ms: number) => {
+  const edge = LCP_MS.find((e) => ms > e && Math.round(ms / 100) * 100 === e);
+  return edge ? `più di ${seconds(edge)}` : seconds(ms);
+};
 const millis = (ms: number) => `${Math.round(ms)} ms`;
 
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
@@ -140,7 +145,7 @@ function fieldResults({ lcp, clsTimes100, inp, origin }: NonNullable<ReturnType<
   const source = `Dati di utenti reali (Chrome UX Report, 75° percentile${origin ? ", di tutto il sito, non di questa pagina" : ""})`;
   const cls = clsTimes100 / 100;
   return [
-    { id: "lcp", outcome: grade(lcp, LCP_MS), values: { value: seconds(lcp) }, found: [`${source}: ${lcp} ms`] },
+    { id: "lcp", outcome: grade(lcp, LCP_MS), values: { value: lcpSeconds(lcp) }, found: [`${source}: ${lcp} ms`] },
     // Graded on the integer: 10 and 25 are exact there, 0.1 and 0.25 are not in floating point.
     {
       id: "cls",
@@ -164,7 +169,7 @@ function labResults(audits: Record<string, Audit | undefined>): CheckResult[] {
     } satisfies CheckResult;
   };
   return [
-    lab("lcp", "largest-contentful-paint", LCP_MS, seconds),
+    lab("lcp", "largest-contentful-paint", LCP_MS, lcpSeconds),
     lab("cls", "cumulative-layout-shift", CLS, (v) => twoDecimals.format(v)),
     unverifiedResult("inp", "no_field_data", "Chrome UX Report: nessun dato per questa pagina né per il sito"),
     lab("tbt", "total-blocking-time", TBT_MS, millis),

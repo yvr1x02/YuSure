@@ -173,7 +173,8 @@ function SectionCards({ sections, pending }: { sections: { section: Section; sco
                   </>
                 ) : (
                   <span className="text-sm text-ink-muted">
-                    {pending && section === "performance" ? REPORT_TEXTS.measuring : REPORT_TEXTS.noScore}
+                    {/* Accessibility waits for Lighthouse too when YuSure could not read the page itself. */}
+                    {pending && (section === "performance" || section === "accessibility") ? REPORT_TEXTS.measuring : REPORT_TEXTS.noScore}
                   </span>
                 )}
               </a>
