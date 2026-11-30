@@ -6,7 +6,7 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - ogni nuova pagina entra nel controllo di accessibilità con axe (WCAG 2.2 AA) nello stesso commit che la aggiunge;
 - ogni controllo nuovo ha test unitari sui casi ok, attenzione, problema e non verificato.
 
-**Milestone attiva:** M5
+**Milestone attiva:** M7
 
 ## M0 — Fondamenta (completata il 2026-11-25)
 
@@ -181,7 +181,7 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - `/come-funziona` in produzione senza "(in arrivo)". *Verificato il 2026-11-30: "Velocità:" senza "(in arrivo)", nessun "(in arrivo)" nella pagina.*
 - Un report v2 di produzione (per esempio `/report/3QszJtsNaoQcAgdmNRqMuA`, `www.w3.org` del 2026-11-30) mostra la nota sul catalogo precedente, e la cache non lo riapre: una scansione di `www.w3.org` ne fa una nuova. *Verificato il 2026-11-30: il report v2 mostra la nota e offre subito "Rifai la scansione"; la scansione di `www.w3.org` dalla Home apre un report nuovo (`/report/mXVGbIRsyLVUVvjKykRPeA`), log `[pagespeed] done in 9.8 s`.*
 
-## M6 — Passata di stile
+## M6 — Passata di stile (completata il 2026-11-30)
 
 - Revisione dell'aspetto di Home, Report e Come funziona rispetto a `docs/DESIGN.md`. Difetti visti negli screenshot di Carbone (2026-11-30):
   - "Copia link" va a capo su due righe a 1280 px, schiacciato dalla frase accanto;
@@ -189,7 +189,7 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
   - mancano i numeri di capitolo delle sezioni (01 Sicurezza … 04 Accessibilità) e la barra del punteggio.
 - Barra del punteggio prevista in `docs/DESIGN.md` ("Movimento"): sotto il numero fermo, si riempie una volta in 700 ms (`--duration-reveal`); con `prefers-reduced-motion` niente riempimento animato.
 - Stati di caricamento, errori e casi limite curati.
-- Firma "Un progetto di Yuri Impellizzeri" in fondo al report, con link al portfolio, senza invito a proporre lavori (ADR-0003).
+- Firma "Un progetto di Yuri Impellizzeri" in fondo al report, senza invito a proporre lavori (ADR-0003). Per ora il link porta al profilo GitHub: il passaggio al portfolio è in M7.
 - Nuova palette, da decidere insieme partendo dai colori di stato; poi aggiornare `docs/DESIGN.md`.
 - Sfondo a campo di punti (deciso il 2026-11-30, `docs/DESIGN.md`, "Lo sfondo"): una matrice regolare di punti piccoli a tutta pagina, attraversata da onde lente; dove l'onda è più alta alcuni punti si accendono nel colore d'accento. Regole:
   - è decorazione, non dati: niente che sembri avanzamento o percentuale; unico legame con gli eventi veri, un'onda all'invio della scansione e una all'arrivo dei risultati;
@@ -205,6 +205,17 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - Segno "YuSure?" nell'intestazione (deciso il 2026-11-30): punto interrogativo in `fill-accent` con il punto quadrato come un punto acceso dello sfondo; solo nel segno, nel testo resta "YuSure".
 - Fotogrammi della Performance: si mostrano solo quelli in cui la pagina cambia (stessi byte = stessa immagine); se è comparsa tutta al primo, un solo fotogramma con la frase "è comparsa tutta a … s e poi non è più cambiata".
 - Prestazioni dello sfondo, stima del 2026-11-30: il calcolo dei punti a 1920×1080 (8.040 punti) costa 0,3 ms per fotogramma in Node; con la CPU rallentata 4× e il disegno sul canvas resta da misurare nel browser (DevTools → Performance, CPU 4×, Home e report): ogni fotogramma deve restare sotto i 33 ms.
+
+
+**Verifiche del 2026-11-30 su M6 (branch `m6`):**
+- Su una copia del repository in Linux (dipendenze reinstallate), con Postgres in locale (19 beta, non il 18 di Neon): lint e typecheck puliti; Vitest 677 su 677, compresi i test sul database; build con `/` statica e `/report/[id]` in Partial Prerender.
+- e2e non eseguiti: il browser di Playwright non si scarica da quell'ambiente. Due e2e aggiornati per aprire la riga dei controlli superati; si verificano con la CI della PR.
+- Prestazioni dello sfondo misurate dall'utente in Chrome, DevTools → Performance, CPU rallentata 4×, in Home e nel report: fotogrammi sotto i 33 ms.
+- Stati limite coperti dagli e2e esistenti (report in attesa, interrotto, pagina 404, report non trovato) e dai test unitari del riepilogo e delle sezioni.
+
+**Da verificare dopo il merge di M6:**
+- La CI della PR e quella del push in `main` finiscono verdi, e2e con axe compresi.
+- Il deploy di produzione parte dalla merge (per M5 non era partito: vedi M7) e `yusure.vercel.app` mostra il tema Carbone, lo sfondo a punti, il segno "YuSure?" e il riepilogo "Cosa fare" su un report nuovo.
 
 **Da decidere prima di M7:** una CSP con `'unsafe-inline'` negli script diventa "attenzione" (da migliorare) invece di "ok"? Oggi il controllo guarda solo se la CSP c'è, mentre securityheaders.com penalizza `'unsafe-inline'`.
 
