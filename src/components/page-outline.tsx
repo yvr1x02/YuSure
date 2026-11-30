@@ -1,5 +1,6 @@
 import { fillText, WAIT_TEXTS } from "@/lib/checks/catalog";
 import type { PageOutline } from "@/lib/checks/outline";
+import { BreakableUrl } from "@/components/breakable-url";
 
 // Image blocks drawn one per image, up to this many: the rest is in the count line.
 const IMAGE_BLOCKS = 12;
@@ -16,7 +17,9 @@ export function PageSkeleton({ outline }: { outline: PageOutline }) {
       <figcaption className="sr-only">{WAIT_TEXTS.pageTitle}</figcaption>
       <div className="flex flex-col gap-1 border-b border-edge-subtle px-4 py-3">
         {outline.title && <p className="truncate text-sm text-ink">{outline.title}</p>}
-        <p className="font-mono text-xs break-all text-ink-muted">{outline.url}</p>
+        <p className="font-mono text-xs text-ink-muted">
+          <BreakableUrl url={outline.url} />
+        </p>
       </div>
       <div className="flex flex-col gap-3 p-4">
         {outline.clientRendered && <p className="text-ink-muted">{WAIT_TEXTS.pageEmpty}</p>}

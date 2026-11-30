@@ -17,7 +17,10 @@ describe("addressOf", () => {
 
 describe("RequestLog", () => {
   it("lists the requests YuSure always makes, with the real address and never as done", () => {
-    const text = renderToStaticMarkup(createElement(RequestLog, { address: new URL("https://esempio.it/menu") })).replace(/<[^>]+>/g, " ");
+    const text = renderToStaticMarkup(createElement(RequestLog, { address: new URL("https://esempio.it/menu") }))
+      // <wbr> only marks where an address may wrap: it is not a space.
+      .replace(/<wbr\/>/g, "")
+      .replace(/<[^>]+>/g, " ");
     for (const request of [
       "GET https://esempio.it/menu",
       "GET http://esempio.it/menu",

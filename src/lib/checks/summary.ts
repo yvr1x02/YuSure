@@ -10,6 +10,8 @@ import { isRecommended, lossWeight, SECTION_WEIGHTS } from "./score";
  */
 
 export const MAX_PRIORITIES = 3;
+// The "Buono" threshold of score.ts (verdict).
+const GOOD_SCORE = 90;
 
 export type Priority = { result: CheckResult; action: Action; section: Section };
 export type Summary = {
@@ -49,8 +51,15 @@ function count(n: number, one: string, many: string): string | undefined {
 /**
  * `sections`: the sections the report shows a score for, in report order. While PageSpeed has
  * not answered (`pending`) performance is left out and the summary says it will update.
+ * `scores`: a section under 90 ("Da migliorare" or "Critico") never reads as fine in the sentence,
+ * even when what it lacks is only "Consigliato" (Lighthouse's score with good real-user times).
  */
-export function summarize(results: readonly CheckResult[], sections: readonly Section[], pending: boolean): Summary {
+export function summarize(
+  results: readonly CheckResult[],
+  sections: readonly Section[],
+  pending: boolean,
+  scores: Partial<Record<Section, number>> = {},
+): Summary {
   const shown = sections.filter((section) => !(pending && section === "performance"));
   const inShown = results.filter((r) => shown.includes(CHECKS[r.id].section));
   const failing = inShown.filter((r) => r.outcome === "problem" || r.outcome === "warning");
@@ -70,7 +79,9 @@ export function summarize(results: readonly CheckResult[], sections: readonly Se
     else others++;
   }
 
-  const bad = shown.filter((section) => actionable.some((r) => CHECKS[r.id].section === section));
+  const bad = shown.filter(
+    (section) => actionable.some((r) => CHECKS[r.id].section === section) || (scores[section] !== undefined && scores[section]! < GOOD_SCORE),
+  );
   const good = shown.filter(
     (section) => !bad.includes(section) && inShown.some((r) => CHECKS[r.id].section === section && r.outcome !== "unverified"),
   );
