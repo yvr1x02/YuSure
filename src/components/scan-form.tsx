@@ -34,7 +34,7 @@ export function ScanForm() {
         <button
           type="submit"
           disabled={pending}
-          className="min-h-12 rounded-lg bg-fill-accent px-6 font-medium transition-[background-color,translate] duration-(--duration-unhover) ease-state hover:bg-fill-accent-hover hover:duration-(--duration-hover) active:translate-y-px active:duration-0 disabled:cursor-wait disabled:opacity-70"
+          className="min-h-12 rounded-lg bg-fill-accent px-6 font-medium text-on-accent transition-[background-color,translate] duration-(--duration-unhover) ease-state hover:bg-fill-accent-hover hover:duration-(--duration-hover) active:translate-y-px active:duration-0 disabled:cursor-wait disabled:opacity-70"
         >
           Analizza
         </button>

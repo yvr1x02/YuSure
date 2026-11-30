@@ -13,54 +13,56 @@ YuSure riprende la sezione Browse del portfolio ("lo studio di giorno": carta, i
 
 ## Superficie
 
-Solo tema chiaro nella v1. Carta avorio come superficie principale, sabbia come seconda superficie.
+Solo tema scuro nella v1 (deciso il 2026-11-30, M6): fondo carbone quasi nero e neutro come superficie principale, un grigio appena più chiaro come seconda superficie. Il colore sta solo negli esiti e nell'accento. Una versione chiara servirà per la stampa del PDF (dopo la v1).
 
 ## Colore
 
-I componenti usano solo i token semantici, mai i valori grezzi. Niente valori arbitrari di Tailwind.
+Palette **Carbone** (decisa il 2026-11-30, M6), nata dalla proposta "Inchiostri" portata su fondo scuro. È di YuSure, senza legami con il portfolio. I componenti usano solo i token semantici, mai i valori grezzi. Niente valori arbitrari di Tailwind. Un test (`src/app/globals.test.ts`) legge `globals.css` e verifica i contrasti della tabella sotto: un token che scende sotto la soglia fa fallire i test.
 
-### Valori grezzi (dal portfolio)
+### Valori grezzi
 
 | Nome | Valore | Uso |
 |---|---|---|
-| `ivory` | `#f5f1e9` | carta |
-| `sand` | `#e4d9c9` | seconda superficie |
-| `sand-deep` | `#d6c8b4` | linee sottili, solo decorative |
-| `umber-900` | `#28231f` | inchiostro |
-| `umber-700` | `#5b524a` | inchiostro attenuato |
-| `umber-600` | `#6e665e` | inchiostro tenue |
-| `copper-300` | `#cf946d` | fondo accento, hover |
-| `copper-400` | `#c4875f` | fondo accento |
-| `copper-800` | `#7e4c30` | accento come testo |
+| `carbon-950` | `#111214` | superficie |
+| `carbon-900` | `#1b1c1f` | seconda superficie |
+| `carbon-800` | `#323439` | linee sottili, solo decorative |
+| `carbon-600` | `#6e7178` | bordi dei campi |
+| `carbon-400` | `#8f9297` | inchiostro tenue |
+| `carbon-300` | `#a8aaae` | inchiostro attenuato |
+| `carbon-100` | `#e8e8e6` | inchiostro, anello del focus |
+| `violet-300` | `#b8adf7` | accento come testo (link) |
+| `violet-400` / `violet-350` | `#9d8ff0` / `#b0a5f4` | fondo dei pulsanti, hover |
+| `violet-950` | `#120f1f` | testo sui pulsanti |
 
-### Colori di stato (nuovi)
+### Colori di stato
 
-| Esito | Valore | Su avorio | Su sabbia |
+| Esito | Valore | Su superficie | Su seconda superficie |
 |---|---|---|---|
-| Ok | `#3d6b45` | 5,50:1 | 4,45:1 |
-| Attenzione | `#875a12` | 5,32:1 | 4,30:1 |
-| Problema | `#a1121c` | 7,12:1 | 5,75:1 |
-| Non verificato | `#6e665e` + bordo tratteggiato | 5,00:1 | 4,04:1 |
+| Ok | `#6cc59a` | 9,01:1 | 8,19:1 |
+| Attenzione | `#e3a64f` | 8,78:1 | 7,98:1 |
+| Problema | `#ff8f94` | 8,58:1 | 7,80:1 |
+| Non verificato | `#8fb3d4` (blu acciaio) + bordo tratteggiato | 8,54:1 | 7,76:1 |
 
-Su sabbia ok, attenzione e non verificato non superano 4,5:1: lì si usano solo per icone e testo grande. **L'esito non è mai affidato al solo colore:** sempre icona e parola (WCAG 1.4.1).
+Tutti superano AA anche sulla seconda superficie. Il "non verificato" è blu acciaio e non grigio, così non si confonde con l'inchiostro attenuato. **L'esito non è mai affidato al solo colore:** sempre icona e parola (WCAG 1.4.1).
 
 ### Token semantici
 
-| Token | Valore | Contrasto su avorio / sabbia |
+| Token | Valore | Contrasto su superficie / seconda superficie |
 |---|---|---|
-| `surface` | `ivory` | — |
-| `surface-raised` | `sand` | — |
-| `ink` | `umber-900` | 13,80 / 11,16 |
-| `ink-muted` | `umber-700` | 6,78 / 5,48 |
-| `ink-subtle` | `umber-600` | 5,00 / 4,04 (su sabbia solo testo grande) |
-| `ink-accent` | `copper-800` (link, sottolineati) | 6,29 / 5,08 |
-| `fill-accent` / `fill-accent-hover` | `copper-400` / `copper-300`, con testo `ink` | 5,17 / 6,01 |
-| `edge-subtle` | `sand-deep` (decorativo) | — |
-| `edge` | `umber-700` | 6,78 |
-| `focus-ring` | `umber-900` | 13,80 |
+| `surface` | `carbon-950` | — |
+| `surface-raised` | `carbon-900` | — |
+| `ink` | `carbon-100` | 15,28 / 13,89 |
+| `ink-muted` | `carbon-300` | 8,06 / 7,32 |
+| `ink-subtle` | `carbon-400` | 6,00 / 5,46 |
+| `ink-accent` | `violet-300` (link, sottolineati) | 9,24 / 8,40 |
+| `fill-accent` / `fill-accent-hover` | `violet-400` / `violet-350`, con testo `on-accent` | 6,84 / 8,56 (testo sul fondo) |
+| `on-accent` | `violet-950` | — |
+| `edge-subtle` | `carbon-800` (decorativo) | — |
+| `edge` | `carbon-600` (bordi dei campi, almeno 3:1, WCAG 1.4.11) | 3,83 / 3,49 |
+| `focus-ring` | `carbon-100` | 15,28 / 13,89 |
 | `status-ok`, `status-warn`, `status-bad`, `status-unknown` | colori di stato | vedi sopra |
 
-Ocra (attenzione) e rame (link) sono tonalità vicine: i link si distinguono per la sottolineatura, gli esiti per icona ed etichetta.
+Il viola dell'accento non somiglia a nessuno stato: i link si riconoscono anche per la sottolineatura, gli esiti per icona ed etichetta.
 
 ## Tipografia
 
@@ -120,4 +122,4 @@ Curve e durate dal portfolio:
 
 ## Cosa non si prende da Browse
 
-Grana, vignettatura, cielo che cambia con lo scorrimento, testo che si compone da caratteri casuali, parole che entrano una alla volta, testata a folio, interruttore del movimento (basta `prefers-reduced-motion`), tema scuro.
+Grana, vignettatura, cielo che cambia con lo scorrimento, testo che si compone da caratteri casuali, parole che entrano una alla volta, testata a folio, interruttore del movimento (basta `prefers-reduced-motion`). Nemmeno la palette: dal 2026-11-30 YuSure ha la sua (Carbone, sopra).
