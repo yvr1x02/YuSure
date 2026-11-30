@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 // Saved by global-setup.ts; 22 characters like a real report id.
 export const FRESH_REPORT_ID = "e2eReportDiUnOraFaAAAA";
 export const OLD_REPORT_ID = "e2eReportDiDueGiorniAA";
@@ -49,3 +51,13 @@ export const OUTLINE = {
   ],
   counts: { images: 6, links: 24, buttons: 2, fields: 3, scripts: 5, stylesheets: 2 },
 };
+
+/**
+ * Waits for the one-off animations (reveals, score bars) to end, so axe measures the colours a
+ * reader sees and not a frame half faded in. Endless ones (slow pulses) keep running.
+ */
+export async function settle(page: Page) {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity),
+  );
+}

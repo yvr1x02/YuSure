@@ -11,6 +11,7 @@ import {
   PAGESPEED_SUMMARY,
   PENDING_REPORT_ID,
   RECENT_OLD_REPORT_ID,
+  settle,
 } from "./fixtures";
 
 // Reports saved by global-setup.ts: no test here scans a real site.
@@ -85,7 +86,10 @@ for (const id of ["AAAAAAAAAAAAAAAAAAAAAA", "sconosciuto"]) {
 
 test("a complete report has Performance, its notes and the total score", async ({ page }) => {
   await page.goto(`/report/${FRESH_REPORT_ID}`);
-  await expect(page.getByRole("img", { name: "La pagina dopo 1,5 s" })).toBeVisible();
+  // The fixture's three frames are the same image: one frame, and the sentence that says so (decided in M6).
+  await expect(page.getByRole("img", { name: "La pagina dopo 0,5 s" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "La pagina dopo 1,5 s" })).toHaveCount(0);
+  await expect(page.getByText("è comparsa tutta a 0,5 s e poi non è più cambiata", { exact: false })).toBeVisible();
   await expect(page.getByText("Punteggio complessivo")).toBeVisible();
   const performance = page.getByRole("region", { name: "Performance" });
   await expect(performance.getByText("64", { exact: true })).toBeVisible();
@@ -114,6 +118,7 @@ test("a report waiting for PageSpeed completes itself when the results are saved
     await pause.click();
     await expect(page.getByRole("button", { name: "Riprendi l'animazione" })).toHaveAttribute("aria-pressed", "true");
     // Here and not in a11y.spec.ts: this report is completed below.
+    await settle(page);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations).toEqual([]);
 

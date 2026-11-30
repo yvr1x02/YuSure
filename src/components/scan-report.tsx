@@ -172,7 +172,7 @@ function SectionCards({ sections, pending }: { sections: { section: Section; sco
                     </span>
                   </>
                 ) : (
-                  <span className={`text-sm ${pending && section === "performance" ? "pulse-slow" : ""} text-ink-subtle`}>
+                  <span className="text-sm text-ink-muted">
                     {pending && section === "performance" ? REPORT_TEXTS.measuring : REPORT_TEXTS.noScore}
                   </span>
                 )}
