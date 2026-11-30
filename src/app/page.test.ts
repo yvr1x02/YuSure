@@ -27,6 +27,15 @@ describe("Home", () => {
   });
 });
 
+describe("structured data", () => {
+  it("describes YuSure as a free web application, in a JSON-LD block", () => {
+    vi.stubEnv("SCAN_ENABLED", "true");
+    const html = renderToStaticMarkup(createElement(Home));
+    const json = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1];
+    expect(JSON.parse(json!)).toMatchObject({ "@type": "WebApplication", name: "YuSure", url: "https://yusure.vercel.app" });
+  });
+});
+
 describe("maxDuration", () => {
   it("is the longest a scan can last, on both pages that run the scan action", () => {
     expect(maxDuration).toBe(SCAN_MAX_DURATION_S);

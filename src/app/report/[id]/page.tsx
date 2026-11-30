@@ -14,7 +14,7 @@ import { findScan } from "@/lib/scans";
 
 // Reports are shared by link, never indexed (decided in M3); next.config.ts also sends X-Robots-Tag.
 export const metadata: Metadata = {
-  title: "Report — YuSure",
+  title: "Report",
   robots: { index: false, follow: false },
 };
 

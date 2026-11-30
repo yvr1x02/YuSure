@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ScanForm } from "@/components/scan-form";
 import { ERROR_MESSAGES } from "@/lib/checks/catalog";
 import { isScanEnabled } from "@/lib/scan-enabled";
+import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", locale: "it_IT", siteName: "YuSure", url: "/", title: SITE_TITLE, description: SITE_DESCRIPTION },
+};
 
 // The scan action, PageSpeed included, runs within this (ADR-0003): a literal, as Next.js requires; = SCAN_MAX_DURATION_S.
 export const maxDuration = 120;
@@ -10,6 +17,8 @@ export const maxDuration = 120;
 export default function Home() {
   return (
     <div className="flex flex-col gap-10 pt-12 sm:pt-20">
+      {/* Structured data (M7): a data block, not run as a script, so the CSP has nothing to say about it. */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
       <div className="flex flex-col gap-4">
         <h1 className="font-display text-4xl font-light tracking-tight sm:text-5xl">
           Il tuo sito è in buona salute?
@@ -86,3 +95,16 @@ const EXAMPLE_SCORES = [
   ["SEO", 77],
   ["Accessibilità", 92],
 ] as const;
+
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "YuSure",
+  url: SITE_URL,
+  description: SITE_DESCRIPTION,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Web",
+  inLanguage: "it",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+  author: { "@type": "Person", name: "Yuri Impellizzeri", url: "https://github.com/yvr1x02" },
+};
