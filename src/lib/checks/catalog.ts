@@ -982,7 +982,6 @@ export const SCORE_CAPS: Partial<Record<Section, { max: number; when: { id: Chec
 };
 
 export const SCORE_TEXTS = {
-  urgent: "Da sistemare subito",
   capped:
     "Il punteggio non può superare 40: finché la pagina chiede a Google di non mostrarla, o il sito gli vieta di visitarlo, il resto conta poco.",
   partial: "Punteggio parziale: i controlli non verificati non sono contati.",
@@ -1068,3 +1067,341 @@ export const READ_OVER_HTTP_NOTE =
 export function fillText(text: string, values: Record<string, string> = {}): string {
   return text.replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder);
 }
+
+/*
+ * The summary at the top of the report ("Cosa fare", decided in M6): what to do for each failing
+ * check, who usually does it and how much work it is. General estimates, and the report says so.
+ * Looked up as "id.variant", then "id.outcome", then "id" (actionOf in summary.ts).
+ * `fix`: checks solved in the same place; the summary shows only the most important of them.
+ */
+export type Who = "self" | "developer" | "hosting";
+export type Effort = "minutes" | "hours" | "project";
+export type Action = { title: string; detail: string; who: Who; effort: Effort; fix?: string };
+
+export const WHO_LABELS: Record<Who, string> = {
+  self: "Puoi farlo tu",
+  developer: "Chi gestisce il sito",
+  hosting: "Dal pannello dell'hosting",
+};
+
+export const EFFORT_LABELS: Record<Effort, string> = {
+  minutes: "Pochi minuti",
+  hours: "Qualche ora",
+  project: "Un intervento tecnico",
+};
+
+export const ACTIONS: Record<string, Action> = {
+  https: {
+    title: "Attiva la connessione protetta (https)",
+    detail: "Quasi tutti gli hosting danno il certificato gratis: di solito si attiva dal pannello con un clic.",
+    who: "hosting",
+    effort: "minutes",
+    fix: "https",
+  },
+  httpRedirect: {
+    title: "Porta tutti i visitatori sulla versione protetta",
+    detail:
+      "Serve un reindirizzamento da http a https: negli hosting e su Cloudflare è un'opzione da accendere («Always Use HTTPS»).",
+    who: "hosting",
+    effort: "minutes",
+    fix: "https",
+  },
+  "httpRedirect.warning": {
+    title: "Fai rispondere anche la versione senza https",
+    detail: "Chi scrive l'indirizzo senza https, o arriva da un link vecchio, trova un errore: va portato sulla versione protetta.",
+    who: "hosting",
+    effort: "minutes",
+    fix: "https",
+  },
+  certificateValid: {
+    title: "Rinnova o correggi il certificato di sicurezza",
+    detail: "Con un certificato non valido il browser mostra un avviso a tutta pagina e quasi nessuno prosegue.",
+    who: "hosting",
+    effort: "minutes",
+    fix: "certificate",
+  },
+  certificateExpiry: {
+    title: "Controlla che il certificato si rinnovi da solo",
+    detail: "Scade a breve: se il rinnovo automatico non parte, i visitatori vedranno un avviso a tutta pagina.",
+    who: "hosting",
+    effort: "minutes",
+    fix: "certificate",
+  },
+  "mixedContent.problem": {
+    title: "Carica script e stili solo in https",
+    detail: "Il browser blocca i file senza protezione e parti della pagina smettono di funzionare: nei loro indirizzi http:// diventa https://.",
+    who: "developer",
+    effort: "hours",
+  },
+  "mixedContent.warning": {
+    title: "Carica immagini e video in https",
+    detail: "Nei loro indirizzi http:// diventa https://: altrimenti il browser può segnalare la pagina come non del tutto sicura.",
+    who: "developer",
+    effort: "hours",
+  },
+  hsts: {
+    title: "Chiedi al browser di usare sempre https",
+    detail:
+      "Si attiva HSTS dal pannello dell'hosting. Fallo quando https funziona di sicuro su tutto il sito: da lì il browser rifiuta http per mesi.",
+    who: "hosting",
+    effort: "minutes",
+    fix: "https",
+  },
+  csp: {
+    title: "Dichiara da dove si possono caricare i contenuti",
+    detail: "È l'header Content-Security-Policy: protegge dai contenuti iniettati, ma va scritto con cura per non bloccare il sito.",
+    who: "developer",
+    effort: "project",
+  },
+  clickjacking: {
+    title: "Impedisci che il sito venga mostrato dentro altri siti",
+    detail: "Basta un header nella configurazione del server, insieme agli altri header di sicurezza.",
+    who: "developer",
+    effort: "minutes",
+    fix: "headers",
+  },
+  nosniff: {
+    title: "Aggiungi gli header di sicurezza mancanti",
+    detail: "Sono righe nella configurazione del server: l'elenco è nei dettagli tecnici della sezione Sicurezza.",
+    who: "developer",
+    effort: "minutes",
+    fix: "headers",
+  },
+  referrerPolicy: {
+    title: "Aggiungi gli header di sicurezza mancanti",
+    detail: "Sono righe nella configurazione del server: l'elenco è nei dettagli tecnici della sezione Sicurezza.",
+    who: "developer",
+    effort: "minutes",
+    fix: "headers",
+  },
+  permissionsPolicy: {
+    title: "Aggiungi gli header di sicurezza mancanti",
+    detail: "Sono righe nella configurazione del server: l'elenco è nei dettagli tecnici della sezione Sicurezza.",
+    who: "developer",
+    effort: "minutes",
+    fix: "headers",
+  },
+  cookies: {
+    title: "Proteggi i cookie del sito",
+    detail: "Vanno aggiunte le protezioni Secure, HttpOnly e SameSite: di solito è un'impostazione del CMS o del server.",
+    who: "developer",
+    effort: "hours",
+  },
+  exposedVersions: {
+    title: "Nascondi la versione del software del server",
+    detail: "Chi cerca siti con programmi vecchi la usa come indizio: si toglie dalla configurazione del server.",
+    who: "developer",
+    effort: "minutes",
+    fix: "headers",
+  },
+  noindex: {
+    title: "Togli il «noindex» dalla pagina",
+    detail: "Spesso è un'opzione del CMS rimasta accesa dopo la costruzione (in WordPress: Impostazioni → Lettura).",
+    who: "self",
+    effort: "minutes",
+    fix: "google-access",
+  },
+  title: {
+    title: "Dai un titolo alla pagina",
+    detail: "È il testo blu nei risultati di Google: nome dell'attività e cosa fa, in 30–60 caratteri.",
+    who: "self",
+    effort: "minutes",
+  },
+  "title.short": {
+    title: "Allunga il titolo della pagina",
+    detail: "Aggiungi cosa fai e dove: tra 30 e 60 caratteri Google lo mostra per intero.",
+    who: "self",
+    effort: "minutes",
+  },
+  "title.long": {
+    title: "Accorcia il titolo della pagina",
+    detail: "Oltre i 60 caratteri circa Google lo taglia: metti prima le parole che contano.",
+    who: "self",
+    effort: "minutes",
+  },
+  viewport: {
+    title: "Rendi la pagina adatta ai telefoni",
+    detail: "Senza l'impostazione per i telefoni la pagina si vede rimpicciolita, e Google la penalizza nelle ricerche da mobile.",
+    who: "developer",
+    effort: "hours",
+  },
+  "metaDescription.missing": {
+    title: "Aggiungi la descrizione per Google",
+    detail: "È il testo sotto il titolo nei risultati: due righe che dicono chi sei e dove, tra 70 e 160 caratteri.",
+    who: "self",
+    effort: "minutes",
+  },
+  "metaDescription.short": {
+    title: "Allunga la descrizione per Google",
+    detail: "Due righe che dicono chi sei e dove: tra 70 e 160 caratteri.",
+    who: "self",
+    effort: "minutes",
+  },
+  "metaDescription.long": {
+    title: "Accorcia la descrizione per Google",
+    detail: "Oltre i 160 caratteri circa Google la taglia: metti prima le cose importanti.",
+    who: "self",
+    effort: "minutes",
+  },
+  "robotsTxt.missing": {
+    title: "Aggiungi un file robots.txt",
+    detail: "Un file di testo nella radice del sito che dice ai motori di ricerca cosa visitare: molti CMS lo creano da soli.",
+    who: "developer",
+    effort: "minutes",
+  },
+  "robotsTxt.blocksAll": {
+    title: "Togli il blocco per Google nel robots.txt",
+    detail: "Il file vieta a Google di visitare il sito: capita che resti dalla costruzione. Va tolta la riga «Disallow: /».",
+    who: "developer",
+    effort: "minutes",
+    fix: "google-access",
+  },
+  "robotsTxt.serverError": {
+    title: "Sistema l'errore del file robots.txt",
+    detail: "Finché risponde con un errore del server, Google smette di visitare il sito.",
+    who: "developer",
+    effort: "hours",
+  },
+  lang: {
+    title: "Dichiara la lingua della pagina",
+    detail: "Un attributo nel codice (lang=\"it\"): aiuta Google e i lettori di schermo a leggerla bene.",
+    who: "developer",
+    effort: "minutes",
+  },
+  "h1.none": {
+    title: "Aggiungi un titolo principale al testo",
+    detail: "Un solo titolo grande (h1) in cima che dice di cosa parla la pagina.",
+    who: "self",
+    effort: "minutes",
+  },
+  "h1.many": {
+    title: "Lascia un solo titolo principale",
+    detail: "Gli altri diventano sottotitoli (h2): Google capisce meglio cosa conta.",
+    who: "developer",
+    effort: "minutes",
+  },
+  "sitemap.missing": {
+    title: "Aggiungi una sitemap",
+    detail: "L'elenco delle pagine per Google: molti CMS la creano con un'opzione o un plugin.",
+    who: "developer",
+    effort: "minutes",
+  },
+  "sitemap.invalid": {
+    title: "Correggi l'indirizzo della sitemap",
+    detail: "Quello indicato in robots.txt non porta a una sitemap valida.",
+    who: "developer",
+    effort: "minutes",
+  },
+  canonical: {
+    title: "Indica l'indirizzo principale della pagina",
+    detail: "Evita che Google consideri doppioni le versioni con e senza www o con parametri.",
+    who: "developer",
+    effort: "minutes",
+  },
+  openGraph: {
+    title: "Prepara le anteprime per i social",
+    detail: "Titolo, descrizione e immagine che compaiono quando qualcuno condivide il link su WhatsApp o Facebook.",
+    who: "developer",
+    effort: "minutes",
+  },
+  structuredData: {
+    title: "Aggiungi i dati strutturati",
+    detail: "Per un'attività locale: nome, indirizzo, orari e telefono in un formato che Google legge (schema.org).",
+    who: "developer",
+    effort: "hours",
+  },
+  imageAlt: {
+    title: "Descrivi le immagini con un testo alternativo",
+    detail: "Chi non vede lo ascolta e Google lo legge: nel CMS è il campo «testo alternativo» di ogni immagine.",
+    who: "self",
+    effort: "hours",
+  },
+  formLabels: {
+    title: "Dai un'etichetta a ogni campo dei moduli",
+    detail: "Senza, chi usa un lettore di schermo non sa cosa scrivere, e i moduli di contatto restano vuoti.",
+    who: "developer",
+    effort: "hours",
+  },
+  accessibleNames: {
+    title: "Dai un nome a link e pulsanti",
+    detail: "Le icone senza testo (social, menu, carrello) hanno bisogno di un'etichetta, anche nascosta.",
+    who: "developer",
+    effort: "hours",
+  },
+  lcp: {
+    title: "Fai comparire prima il contenuto principale",
+    detail: "Di solito è l'immagine grande in alto: alleggeriscila (WebP o AVIF, alla misura giusta) e non farla aspettare.",
+    who: "developer",
+    effort: "hours",
+    fix: "speed",
+  },
+  cls: {
+    title: "Ferma la pagina mentre si carica",
+    detail: "Immagini e banner senza spazio riservato spingono il testo: vanno indicate le loro dimensioni.",
+    who: "developer",
+    effort: "hours",
+  },
+  inp: {
+    title: "Rendi la pagina più pronta ai tocchi",
+    detail: "Troppo JavaScript occupa il telefono: vanno tolti gli script che non servono, a partire da plugin e widget.",
+    who: "developer",
+    effort: "project",
+    fix: "javascript",
+  },
+  tbt: {
+    title: "Riduci il JavaScript che blocca la pagina",
+    detail: "Plugin, widget e script di terze parti tengono occupato il telefono: vanno tolti o caricati dopo.",
+    who: "developer",
+    effort: "project",
+    fix: "javascript",
+  },
+  opportunity: {
+    title: "Segui i consigli di Google sulla velocità",
+    detail: "Nella sezione Performance trovi cosa cambiare e quanto tempo si risparmia.",
+    who: "developer",
+    effort: "hours",
+    fix: "speed",
+  },
+  contrast: {
+    title: "Aumenta il contrasto dei testi",
+    detail: "Testi chiari su fondo chiaro si leggono male per molti, soprattutto sul telefono al sole.",
+    who: "developer",
+    effort: "hours",
+  },
+  lighthouseAccessibility: {
+    title: "Sistema gli altri punti di accessibilità",
+    detail: "L'elenco è nei dettagli tecnici della sezione Accessibilità.",
+    who: "developer",
+    effort: "hours",
+  },
+};
+
+/** How each section is named in the summary's sentence. */
+export const SUMMARY_SECTION_NAMES: Record<Section, string> = {
+  security: "la sicurezza",
+  performance: "la velocità",
+  seo: "la visibilità su Google",
+  accessibility: "l'accessibilità",
+};
+
+export const SUMMARY_TEXTS = {
+  title: "Cosa fare",
+  allGood: "{good} {goodVerb} bene.",
+  mixed: "{good} {goodVerb} bene; {bad} {badVerb} qualcosa da sistemare.",
+  allBad: "{bad} {badVerb} qualcosa da sistemare.",
+  goodVerbOne: "va",
+  goodVerbMany: "vanno",
+  badVerbOne: "ha",
+  badVerbMany: "hanno",
+  intro: "Le cose più importanti, in ordine:",
+  nothingUrgent: "Niente di urgente.",
+  recommended: "{count} cose consigliate",
+  recommendedOne: "1 cosa consigliata",
+  others: "{count} altre cose da sistemare",
+  othersOne: "1 altra cosa da sistemare",
+  unverified: "{count} controlli non verificati",
+  unverifiedOne: "1 controllo non verificato",
+  rest: "Poi: {list}, nelle sezioni qui sotto.",
+  pending: "La velocità si sta ancora misurando: il riepilogo si aggiorna da solo.",
+  estimates: "Chi se ne occupa e quanto lavoro serve sono stime generali: dipendono da come è fatto il sito.",
+};

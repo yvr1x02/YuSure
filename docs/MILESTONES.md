@@ -194,10 +194,13 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - Sfondo a campo di punti (deciso il 2026-11-30, `docs/DESIGN.md`, "Lo sfondo"): una matrice regolare di punti piccoli a tutta pagina, attraversata da onde lente; dove l'onda è più alta alcuni punti si accendono nel colore d'accento. Regole:
   - è decorazione, non dati: niente che sembri avanzamento o percentuale; unico legame con gli eventi veri, un'onda all'invio della scansione e una all'arrivo dei risultati;
   - resta sotto tutto, anche sotto "L'attesa", che non cambia;
-  - contrasto: il testo supera AA misurato sul punto più acceso dello sfondo; sotto i blocchi di testo lunghi (report) lo sfondo si attenua;
+  - contrasto: il testo supera AA misurato sul punto più acceso dello sfondo; sotto la colonna del testo i punti restano nei colori misurati, e si schiariscono solo nei margini laterali (cambiato il 2026-11-30 al posto dell'attenuazione nel report);
   - prestazioni: canvas unico, al massimo 30 fps, `devicePixelRatio` limitato a 2, fermo con la scheda nascosta e fuori dallo schermo; misurate con la CPU rallentata 4×, in Home e nel report;
   - pausa: pulsante visibile e raggiungibile da tastiera (WCAG 2.2.2), con la scelta ricordata nel browser; con `prefers-reduced-motion` un solo fotogramma fermo;
   - su telefono la densità dei punti cala.
+
+- Riepilogo "Cosa fare" in cima al report (deciso il 2026-11-30): una frase su cosa va bene e cosa no, poi al massimo tre cose da fare in ordine, ognuna con chi se ne occupa e quanto lavoro serve. Calcolato, mai scritto da un modello (`src/lib/checks/summary.ts`): problemi prima, poi attenzioni non "Consigliato", per peso nella sezione per peso della sezione; i controlli che si sistemano nello stesso punto contano una volta; i non verificati non diventano mai priorità, si contano. Testi in `ACTIONS` nel catalogo. Sostituisce il riquadro "Da sistemare subito".
+- Revisione dello stile approvata il 2026-11-30 (dagli screenshot): punteggio complessivo più grande e sezioni come schede compatte che portano alla sezione; nelle sezioni prima problemi e attenzioni, gli "Ok" raccolti in una riga chiudibile; colonna dell'esito più stretta; "Dettagli tecnici" come pulsante grigio invece di link viola; più aria tra fotogrammi e punteggio della Performance; Home con le quattro aree controllate e un'anteprima del report; pulsante dello sfondo con icona; un segno per il nome; onde dello sfondo in diagonale e sfumatura ai lati più larga.
 
 **Da decidere prima di M7:** una CSP con `'unsafe-inline'` negli script diventa "attenzione" (da migliorare) invece di "ok"? Oggi il controllo guarda solo se la CSP c'è, mentre securityheaders.com penalizza `'unsafe-inline'`.
 

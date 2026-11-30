@@ -9,6 +9,9 @@ import {
   fillText,
   OUTCOME_LABELS,
   CATALOG_VERSION,
+  EFFORT_LABELS,
+  SUMMARY_TEXTS,
+  WHO_LABELS,
   ERROR_PAGE_NOTE,
   READ_OVER_HTTP_NOTE,
   RECOMMENDED_LABEL,
@@ -24,9 +27,9 @@ import {
 import type { Frame, PageSpeedSummary } from "@/lib/checks/pagespeed";
 import type { CheckResult } from "@/lib/checks/result";
 import type { ScanReport as Report } from "@/lib/checks/scan";
+import { summarize, type Summary } from "@/lib/checks/summary";
 import {
   isRecommended,
-  SECTION_WEIGHTS,
   sectionScore,
   totalScore,
   verdict,
@@ -70,8 +73,6 @@ export function ScanReport({
 }) {
   const url = new URL(report.url);
   // Weights add up to 100 inside each section: across sections, the section's own weight counts too.
-  const importance = (r: CheckResult) => CHECKS[r.id].weight * SECTION_WEIGHTS[CHECKS[r.id].section];
-  const urgent = report.results.filter((r) => r.outcome === "problem").sort((a, b) => importance(b) - importance(a));
   // Sections with a saved score, in report order. Reports before catalog v3 have no performance.
   const sections = (["security", "performance", "seo", "accessibility"] as const).flatMap((section) => {
     const score = scores[section];
@@ -107,20 +108,13 @@ export function ScanReport({
         )}
       </div>
       {actions}
-      {urgent.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-2xl bg-surface-raised p-5">
-          <h2 className="text-xl font-semibold">{SCORE_TEXTS.urgent}</h2>
-          <ul className="flex list-disc flex-col gap-1 pl-5">
-            {urgent.map((result) => (
-              <li key={anchorOf(result)}>
-                <a href={`#${anchorOf(result)}`} className="underline underline-offset-4">
-                  {headlineOf(result)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <ReportSummary
+        summary={summarize(
+          report.results,
+          sections.map(({ section }) => section),
+          pending,
+        )}
+      />
       {sections.map(({ section, score, results }) => (
         <Fragment key={section}>
           <ReportSection
@@ -134,6 +128,59 @@ export function ScanReport({
         </Fragment>
       ))}
     </section>
+  );
+}
+
+/**
+ * "Cosa fare" (decided in M6): one sentence on the areas, then at most three things to do, in
+ * order, each with who usually does it and how much work it is. Computed in summary.ts.
+ */
+function ReportSummary({ summary }: { summary: Summary }) {
+  if (!summary.sentence && summary.priorities.length === 0) return null;
+  return (
+    <div aria-labelledby="summary-title" role="region" className="flex flex-col gap-4 rounded-2xl bg-surface-raised p-5 sm:p-6">
+      <div className="flex flex-col gap-1">
+        <h2 id="summary-title" className="text-xl font-semibold">
+          {SUMMARY_TEXTS.title}
+        </h2>
+        {summary.sentence && <p className="max-w-text text-ink-muted">{summary.sentence}</p>}
+        {summary.pending && <p className="max-w-text text-sm text-ink-muted">{SUMMARY_TEXTS.pending}</p>}
+      </div>
+      {summary.priorities.length > 0 ? (
+        <>
+          <p className="sr-only">{SUMMARY_TEXTS.intro}</p>
+          <ol className="flex flex-col gap-3">
+            {summary.priorities.map(({ result, action, section }, index) => {
+              const style = OUTCOME_STYLE[result.outcome];
+              return (
+                <li key={anchorOf(result)} className="grid grid-cols-[1.75rem_1fr] gap-x-3 rounded-xl border border-edge-subtle p-4">
+                  <span aria-hidden="true" className={`font-display text-2xl leading-none font-light ${style.className}`}>
+                    {index + 1}
+                  </span>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <a href={`#${anchorOf(result)}`} className="font-medium underline-offset-4 hover:underline">
+                      {action.title}
+                    </a>
+                    <p className="text-sm text-ink-muted">{action.detail}</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="rounded-md border border-edge px-2 py-0.5">{WHO_LABELS[action.who]}</span>
+                      <span className="rounded-md border border-edge px-2 py-0.5">{EFFORT_LABELS[action.effort]}</span>
+                      <span className={style.className}>
+                        {OUTCOME_LABELS[result.outcome]} · {SECTION_LABELS[section]}
+                      </span>
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      ) : (
+        <p className="font-medium">{SUMMARY_TEXTS.nothingUrgent}</p>
+      )}
+      {summary.rest && <p className="text-sm text-ink-muted">{summary.rest}</p>}
+      {summary.priorities.length > 0 && <p className="text-xs text-ink-subtle">{SUMMARY_TEXTS.estimates}</p>}
+    </div>
   );
 }
 

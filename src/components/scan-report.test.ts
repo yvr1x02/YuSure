@@ -53,7 +53,7 @@ describe("ScanReport", () => {
     expect(text).toContain("Punteggio parziale");
   });
 
-  it("lists the problems first, by weight, linking to each result", () => {
+  it("lists what to do first, by weight, once per fix, linking to each result", () => {
     const withProblems = render({
       ...report,
       results: [
@@ -62,14 +62,17 @@ describe("ScanReport", () => {
         { id: "https", outcome: "problem", found: [] },
       ],
     });
-    const summary = withProblems.slice(withProblems.indexOf("Da sistemare subito"), withProblems.indexOf("Sicurezza"));
-    expect([...summary.matchAll(/href="#check-(\w+)"/g)].map((m) => m[1])).toEqual(["https", "httpRedirect"]);
+    const summary = withProblems.slice(withProblems.indexOf("Cosa fare"), withProblems.indexOf('id="section-'));
+    // httpRedirect is fixed where https is: it counts once (summary.ts).
+    expect([...summary.matchAll(/href="#check-(\w+)"/g)].map((m) => m[1])).toEqual(["https", "mixedContent"]);
+    expect(summary).toContain("Dal pannello dell&#x27;hosting");
+    expect(summary).toContain("Pochi minuti");
     expect(withProblems).toContain('id="check-https"');
   });
 
   it("has no summary without problems, and no score without checks that ran", () => {
     const empty = render({ ...report, results: [{ id: "https", outcome: "unverified", reason: "timeout", found: [] }] });
-    expect(empty).not.toContain("Da sistemare subito");
+    expect(empty).not.toContain("Cosa fare");
     expect(empty).toContain("Punteggio non disponibile: troppi controlli non si sono potuti eseguire (1 su 1)");
     expect(empty).not.toContain("Buono");
   });
@@ -133,7 +136,7 @@ describe("ScanReport", () => {
         { id: "formLabels", outcome: "problem", found: [] },
       ],
     });
-    const summary = urgent.slice(urgent.indexOf("Da sistemare subito"), urgent.indexOf('id="section-'));
+    const summary = urgent.slice(urgent.indexOf("Cosa fare"), urgent.indexOf('id="section-'));
     expect([...summary.matchAll(/href="#check-(\w+)"/g)].map((m) => m[1])).toEqual(["formLabels", "noindex", "httpRedirect"]);
   });
 
@@ -204,9 +207,10 @@ describe("ScanReport with PageSpeed (M5)", () => {
     expect(pendingText).toContain("Google sta misurando la pagina");
     expect(pendingText).toContain("Google sta ancora controllando la pagina: il punteggio può cambiare.");
     expect(pendingText).not.toContain("Punteggio complessivo");
-    // Performance sits between Sicurezza and Accessibilità.
-    expect(pendingText.indexOf("Sicurezza")).toBeLessThan(pendingText.indexOf("Performance"));
-    expect(pendingText.indexOf("Performance")).toBeLessThan(pendingText.indexOf("Accessibilità"));
+    // Performance sits between Sicurezza and Accessibilità (the summary above names sections too).
+    expect(markup.indexOf('id="section-security"')).toBeLessThan(markup.indexOf('id="section-performance"'));
+    expect(markup.indexOf('id="section-performance"')).toBeLessThan(markup.indexOf('id="section-accessibility"'));
+    expect(pendingText).toContain("La velocità si sta ancora misurando");
   });
 
   it("once complete: performance from Lighthouse, real users' note, total and the accessibility mean", () => {
