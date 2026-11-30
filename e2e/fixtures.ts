@@ -62,7 +62,8 @@ export async function settle(page: Page) {
   await page.waitForLoadState("networkidle");
   await page.evaluate(async () => {
     const finite = () =>
-      document.getAnimations().filter((a) => a.playState !== "finished" && a.effect?.getComputedTiming().iterations !== Infinity);
+      // Paused ones are left alone: the pause button stops them on purpose (WCAG 2.2.2).
+      document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
     // Twice: an animation can start only once the one before has revealed its element.
     for (let round = 0; round < 2; round++) {
       await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
