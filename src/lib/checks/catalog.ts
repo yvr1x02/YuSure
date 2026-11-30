@@ -1024,6 +1024,12 @@ export const REPORT_TEXTS = {
  * no percentages, no invented steps. Google's conditions: PageSpeed Insights "About" page and
  * Lighthouse docs/throttling.md (simulated Slow 4G, 1.6 Mbps, 150 ms; 4x CPU), read 2026-11-30.
  */
+/** The pause button of the dot field (docs/DESIGN.md, "Lo sfondo", WCAG 2.2.2). */
+export const BACKGROUND_TEXTS = {
+  pause: "Ferma lo sfondo",
+  resume: "Fai muovere lo sfondo",
+};
+
 export const WAIT_TEXTS = {
   elapsed: "In corso da {seconds} s",
   pause: "Metti in pausa l'animazione",

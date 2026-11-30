@@ -7,12 +7,14 @@
 
   --carbon-950: #111214;
   --carbon-900: #1b1c1f;
+  --carbon-850: #26272c;
   --carbon-800: #323439;
   --carbon-600: #6e7178;
   --carbon-400: #8f9297;
   --carbon-300: #a8aaae;
   --carbon-100: #e8e8e6;
   --violet-950: #120f1f;
+  --violet-900: #2b2148;
   --violet-400: #9d8ff0;
   --violet-350: #b0a5f4;
   --violet-300: #b8adf7;
@@ -62,13 +64,23 @@
   --container-text: 68ch;
 }
 
+/* The dot field (docs/DESIGN.md, "Lo sfondo"): no utility uses these, the canvas reads them, so always emitted. */
+@theme static {
+  --color-dot: var(--carbon-850);
+  --color-dot-lit: var(--violet-900);
+  /* Only in the side margins, never under text: see brightnessAt in src/lib/dot-field.ts. */
+  --color-dot-bright: var(--carbon-100);
+  --color-dot-lit-bright: var(--violet-400);
+}
+
 @layer base {
   html {
     background-color: var(--color-surface);
   }
 
   body {
-    @apply bg-surface font-sans text-ink antialiased;
+    /* No background of its own: the html one shows, and the dot field (z-index -1) sits on it. */
+    @apply font-sans text-ink antialiased;
   }
 
   :focus-visible {

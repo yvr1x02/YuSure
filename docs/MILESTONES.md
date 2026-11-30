@@ -191,7 +191,13 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - Stati di caricamento, errori e casi limite curati.
 - Firma "Un progetto di Yuri Impellizzeri" in fondo al report, con link al portfolio, senza invito a proporre lavori (ADR-0003).
 - Nuova palette, da decidere insieme partendo dai colori di stato; poi aggiornare `docs/DESIGN.md`.
-- Sfondo dinamico a tutta pagina con codice che si scrive: in Home gli header di risposta reali di YuSure; durante la scansione le richieste e le risposte del sito analizzato; nel report si ferma o resta appena visibile. Vincoli: pulsante di pausa (WCAG 2.2.2), fermo con `prefers-reduced-motion`, contrasto del testo misurato con lo sfondo attivo, prestazioni misurate con la CPU rallentata 4×. Cambia la direzione visiva approvata (`docs/DESIGN.md`, "Movimento"): va aggiornata prima di scriverlo.
+- Sfondo a campo di punti (deciso il 2026-11-30, `docs/DESIGN.md`, "Lo sfondo"): una matrice regolare di punti piccoli a tutta pagina, attraversata da onde lente; dove l'onda è più alta alcuni punti si accendono nel colore d'accento. Regole:
+  - è decorazione, non dati: niente che sembri avanzamento o percentuale; unico legame con gli eventi veri, un'onda all'invio della scansione e una all'arrivo dei risultati;
+  - resta sotto tutto, anche sotto "L'attesa", che non cambia;
+  - contrasto: il testo supera AA misurato sul punto più acceso dello sfondo; sotto i blocchi di testo lunghi (report) lo sfondo si attenua;
+  - prestazioni: canvas unico, al massimo 30 fps, `devicePixelRatio` limitato a 2, fermo con la scheda nascosta e fuori dallo schermo; misurate con la CPU rallentata 4×, in Home e nel report;
+  - pausa: pulsante visibile e raggiungibile da tastiera (WCAG 2.2.2), con la scelta ricordata nel browser; con `prefers-reduced-motion` un solo fotogramma fermo;
+  - su telefono la densità dei punti cala.
 
 **Da decidere prima di M7:** una CSP con `'unsafe-inline'` negli script diventa "attenzione" (da migliorare) invece di "ok"? Oggi il controllo guarda solo se la CSP c'è, mentre securityheaders.com penalizza `'unsafe-inline'`.
 

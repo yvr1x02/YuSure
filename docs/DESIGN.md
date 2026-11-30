@@ -25,6 +25,7 @@ Palette **Carbone** (decisa il 2026-11-30, M6), nata dalla proposta "Inchiostri"
 |---|---|---|
 | `carbon-950` | `#111214` | superficie |
 | `carbon-900` | `#1b1c1f` | seconda superficie |
+| `carbon-850` | `#26272c` | punti dello sfondo |
 | `carbon-800` | `#323439` | linee sottili, solo decorative |
 | `carbon-600` | `#6e7178` | bordi dei campi |
 | `carbon-400` | `#8f9297` | inchiostro tenue |
@@ -33,6 +34,7 @@ Palette **Carbone** (decisa il 2026-11-30, M6), nata dalla proposta "Inchiostri"
 | `violet-300` | `#b8adf7` | accento come testo (link) |
 | `violet-400` / `violet-350` | `#9d8ff0` / `#b0a5f4` | fondo dei pulsanti, hover |
 | `violet-950` | `#120f1f` | testo sui pulsanti |
+| `violet-900` | `#2b2148` | punti accesi dello sfondo |
 
 ### Colori di stato
 
@@ -61,6 +63,7 @@ Tutti superano AA anche sulla seconda superficie. Il "non verificato" è blu acc
 | `edge` | `carbon-600` (bordi dei campi, almeno 3:1, WCAG 1.4.11) | 3,83 / 3,49 |
 | `focus-ring` | `carbon-100` | 15,28 / 13,89 |
 | `status-ok`, `status-warn`, `status-bad`, `status-unknown` | colori di stato | vedi sopra |
+| `dot` / `dot-lit` | `carbon-850` / `violet-900` (sfondo a punti) | fondi: sul punto acceso `ink` 12,11, `ink-subtle` 4,76, stati da 6,77, `edge` 3,04 |
 
 Il viola dell'accento non somiglia a nessuno stato: i link si riconoscono anche per la sottolineatura, gli esiti per icona ed etichetta.
 
@@ -120,7 +123,19 @@ Curve e durate di YuSure:
 
 - Pressione di un pulsante: `translateY(1px)` immediato, risalita in 190ms.
 - Il punteggio è un numero fermo: **niente conteggio**. La barra sotto si riempie una volta, 700ms.
-- Con `prefers-reduced-motion: reduce`: niente scrittura progressiva, niente pulsazioni, niente fotogrammi che scorrono; tutto compare già fermo, al massimo con una dissolvenza di 200ms.
+- Con `prefers-reduced-motion: reduce`: niente scrittura progressiva, niente pulsazioni, niente fotogrammi che scorrono, niente onde nello sfondo; tutto compare già fermo, al massimo con una dissolvenza di 200ms.
+
+### Lo sfondo (deciso il 2026-11-30, M6)
+
+Un campo di punti a tutta pagina: una matrice regolare di punti piccoli (`dot`), attraversata da onde lente. Dove l'onda è più alta, alcuni punti si accendono nel colore d'accento (`dot-lit`). Le onde sono bande che scorrono da sinistra a destra, piegate da un'onda più lenta; le creste si accendono come linee sottili di punti da 2px, gli altri punti sono da 1,5px.
+
+- **Decorazione, non dati.** Niente che sembri avanzamento o percentuale. Unico legame con gli eventi veri: un'onda parte dal pulsante all'invio della scansione e una dal centro dello schermo all'arrivo dei risultati di PageSpeed, su un report rimasto aperto durante l'attesa.
+- **Sotto tutto**, anche sotto "L'attesa", che non cambia. I pannelli su `surface-raised` lo coprono.
+- **Contrasto.** Ogni testo supera AA, e bordi e anello del focus 3:1, anche sul punto più acceso: il test dei contrasti misura `dot` e `dot-lit` come fondi. Per questo sotto la colonna del testo (48rem più 24px per lato) i punti usano sempre `dot` e `dot-lit`. Solo nei margini laterali degli schermi larghi, dove non c'è testo, si schiariscono in 96px fino a `dot-bright` (`carbon-100` all'11% al massimo) e `dot-lit-bright` (`violet-400` al 75% al massimo). Vale in tutte le pagine, senza attenuazioni.
+- **Prestazioni.** Un solo `<canvas>`, al massimo 30 fotogrammi al secondo, `devicePixelRatio` al massimo 2; si ferma con la scheda nascosta e con il canvas fuori dallo schermo. Misurato con la CPU rallentata 4×, in Home e nel report.
+- **Pausa.** Pulsante "Ferma lo sfondo" nell'intestazione, raggiungibile da tastiera (WCAG 2.2.2); la scelta resta nel browser.
+- **Movimento ridotto.** Un solo fotogramma fermo, senza onde e senza pulsante.
+- **Telefono.** Sotto i 640px di larghezza i punti sono più radi: uno ogni 24px invece di 16px. La colonna occupa tutto lo schermo, quindi i punti restano scuri.
 
 ### L'attesa (decisa il 2026-11-30, M6)
 

@@ -26,7 +26,8 @@ function contrast(a: string, b: string): number {
 const TEXT = 4.5; // 1.4.3, normal text
 const UI = 3; // 1.4.11, borders of fields and the focus ring
 
-const surfaces = ["surface", "surface-raised"];
+// The dots of the background count as surfaces: text must pass on the brightest one too.
+const surfaces = ["surface", "surface-raised", "dot", "dot-lit"];
 const pairs: [string, string, number][] = [
   ...["ink", "ink-muted", "ink-subtle", "ink-accent", "status-ok", "status-warn", "status-bad", "status-unknown"].flatMap(
     (text) => surfaces.map((bg): [string, string, number] => [text, bg, TEXT]),

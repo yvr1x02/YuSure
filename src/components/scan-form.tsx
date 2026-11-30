@@ -3,10 +3,18 @@
 import { useActionState, useState } from "react";
 
 import { scan, type ScanState } from "@/app/actions";
+import { startWave } from "@/components/dot-field";
 import { addressOf, RequestLog } from "@/components/request-log";
 import { WaitingPanel } from "@/components/waiting-panel";
 
 const initialState: ScanState = { status: "idle", address: "" };
+
+/** The background's wave at a scan's sending, from the button that sent it (docs/DESIGN.md, "Lo sfondo"). */
+export function waveFrom(event: Event) {
+  const button = (event as SubmitEvent).submitter?.getBoundingClientRect();
+  if (button) startWave(button.left + button.width / 2, button.top + button.height / 2);
+  else startWave();
+}
 
 export function ScanForm() {
   const [state, formAction, pending] = useActionState(scan, initialState);
@@ -20,7 +28,10 @@ export function ScanForm() {
   return (
     <form
       action={formAction}
-      onSubmit={(event) => setSent({ address: addressOf(String(new FormData(event.currentTarget).get("url") ?? "")), at: Date.now() })}
+      onSubmit={(event) => {
+        setSent({ address: addressOf(String(new FormData(event.currentTarget).get("url") ?? "")), at: Date.now() });
+        waveFrom(event.nativeEvent);
+      }}
       noValidate
       className="flex flex-col gap-3"
     >

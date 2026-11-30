@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { markWaiting } from "@/components/dot-field";
+
 const EVERY_MS = 3000;
 
 /**
@@ -12,6 +14,7 @@ const EVERY_MS = 3000;
 export function RefreshWhilePending({ until }: { until: string }) {
   const router = useRouter();
   useEffect(() => {
+    markWaiting();
     const end = new Date(until).getTime();
     const timer = setInterval(() => {
       router.refresh();

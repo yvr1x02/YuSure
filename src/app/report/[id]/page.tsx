@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { CopyLinkButton } from "@/components/copy-link-button";
+import { ArrivalWave } from "@/components/dot-field";
 import { RefreshWhilePending } from "@/components/refresh-while-pending";
 import { RescanForm } from "@/components/rescan-form";
 import { ScanReport } from "@/components/scan-report";
@@ -55,7 +56,7 @@ async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
         pending={pendingUntil !== undefined}
         actions={actions}
       />
-      {pendingUntil && <RefreshWhilePending until={pendingUntil.toISOString()} />}
+      {pendingUntil ? <RefreshWhilePending until={pendingUntil.toISOString()} /> : <ArrivalWave />}
     </>
   );
 }
