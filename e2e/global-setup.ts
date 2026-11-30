@@ -15,11 +15,11 @@ export default async function globalSetup() {
     { id: "httpRedirect", outcome: "problem", found: ["http://esempio.it/menu → 200"] },
     { id: "certificateValid", outcome: "unverified", reason: "timeout", found: ["timeout: test"] },
   ];
-  // The fresh report is of catalog v2, with SEO and accessibility; the old ones of v1, security only.
+  // The fresh report is of catalog v3, with SEO and accessibility; the old ones of v1, security only.
   const fresh = {
     checks: {
       // Must be CATALOG_VERSION: otherwise the cache skips it and the Home test scans a real site.
-      catalogVersion: 2,
+      catalogVersion: 3,
       results: [
         ...security,
         { id: "noindex", outcome: "ok", found: ["Nessun noindex"] },

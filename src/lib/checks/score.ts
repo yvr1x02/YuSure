@@ -1,4 +1,5 @@
 import { CHECKS, RECOMMENDED_MAX_WEIGHT, SCORE_CAPS, type CheckDefinition, type Outcome, type Section } from "./catalog";
+import type { PageSpeedSummary } from "./pagespeed";
 import type { CheckResult } from "./result";
 
 /*
@@ -27,9 +28,14 @@ export function isRecommended(result: CheckResult): boolean {
   return result.outcome === "warning" && lossWeight(result) <= RECOMMENDED_MAX_WEIGHT;
 }
 
-/** 0–100 for one section, or no score when the checks that ran weigh less than half of it. */
+const fromLighthouse = (result: CheckResult): boolean => (CHECKS[result.id] as CheckDefinition).lighthouse === true;
+
+/**
+ * 0–100 for one section from its own checks, or no score when the checks that ran weigh less than half of it.
+ * Checks read from Lighthouse are left out: Lighthouse's score counts them already.
+ */
 export function sectionScore(results: CheckResult[], section: Section): Score | Unscored {
-  const inSection = results.filter((r) => CHECKS[r.id].section === section);
+  const inSection = results.filter((r) => CHECKS[r.id].section === section && !fromLighthouse(r));
   let total = 0;
   let possible = 0;
   let lost = 0;
@@ -71,15 +77,49 @@ export function totalScore(sections: Partial<Record<Section, Score>>): Score | u
   return { value, partial };
 }
 
-/** The scores saved with a report, at scan time (ADR-0003). Reports of catalog v1 have security only. */
-export type Scores = { security: Score | Unscored; seo?: Score | Unscored; accessibility?: Score | Unscored };
+/**
+ * The scores saved with a report (ADR-0003). Reports of catalog v1 have security only, v2 no performance;
+ * from v3 performance arrives with PageSpeed, after the first save. The total is worked out when shown.
+ */
+export type Scores = {
+  security: Score | Unscored;
+  performance?: Score | Unscored;
+  seo?: Score | Unscored;
+  accessibility?: Score | Unscored;
+};
 
-/** Performance and the total arrive with PageSpeed (M5). */
-export function scoresOf(results: CheckResult[]): Scores {
+/** Lighthouse's score; without it no score, counting the checks PageSpeed could not give. */
+export function performanceScore(results: CheckResult[], lighthouse: number | null): Score | Unscored {
+  if (lighthouse !== null) return { value: lighthouse, partial: false };
+  const inSection = results.filter((r) => CHECKS[r.id].section === "performance");
+  return { unverified: inSection.filter((r) => r.outcome === "unverified").length, checks: inSection.length };
+}
+
+/**
+ * Mean of Lighthouse and the HTML checks (decided in M5). Only Lighthouse when the HTML checks have
+ * no score (a page built in the browser); only the HTML checks, partial, when Lighthouse gave none.
+ * lighthouse: undefined while PageSpeed has not answered yet, null when it gave no score.
+ */
+export function accessibilityScore(results: CheckResult[], lighthouse: number | null | undefined): Score | Unscored {
+  const html = sectionScore(results, "accessibility");
+  // Before PageSpeed answers: the HTML checks alone, as in M4.
+  if (lighthouse === undefined) return html;
+  if (lighthouse === null) {
+    if ("value" in html) return { ...html, partial: true };
+    const fromPageSpeed = results.filter((r) => CHECKS[r.id].section === "accessibility" && fromLighthouse(r));
+    return { unverified: html.unverified + fromPageSpeed.length, checks: html.checks + fromPageSpeed.length };
+  }
+  if (!("value" in html)) return { value: lighthouse, partial: false };
+  return { value: Math.round((lighthouse + html.value) / 2), partial: html.partial };
+}
+
+/** At the first save PageSpeed has not answered: no performance, accessibility from the HTML only. */
+export function scoresOf(results: CheckResult[], pagespeed?: PageSpeedSummary): Scores {
   return {
     security: sectionScore(results, "security"),
+    ...(pagespeed && { performance: performanceScore(results, pagespeed.performance) }),
     seo: sectionScore(results, "seo"),
-    accessibility: sectionScore(results, "accessibility"),
+    accessibility: accessibilityScore(results, pagespeed?.accessibility),
   };
 }
 
