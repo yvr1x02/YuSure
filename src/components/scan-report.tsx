@@ -114,7 +114,7 @@ export function ScanReport({
           report.results,
           sections.map(({ section }) => section),
           pending,
-          Object.fromEntries(sections.flatMap(({ section, score }) => ("value" in score ? [[section, score.value]] : []))),
+          Object.fromEntries(sections.map(({ section, score }) => [section, "value" in score ? score.value : null])),
         )}
       />
       <SectionCards sections={sections} pending={pending} />
