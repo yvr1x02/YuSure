@@ -28,7 +28,8 @@ export function actionOf(result: CheckResult): Action {
   return action;
 }
 
-function importance(result: CheckResult): number {
+/** How much fixing a result is worth: its weight in the section times the section's weight. */
+export function importance(result: CheckResult): number {
   const share = result.outcome === "problem" ? 1 : 0.5;
   return lossWeight(result) * SECTION_WEIGHTS[CHECKS[result.id].section] * share;
 }

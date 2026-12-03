@@ -1,12 +1,12 @@
 import { Fragment, type ReactNode } from "react";
 
 import { BreakableUrl } from "@/components/breakable-url";
+import { FixHelp } from "@/components/fix-help";
 import { PageSkeleton } from "@/components/page-outline";
 import { WaitingPanel } from "@/components/waiting-panel";
 
 import {
   CHECKS,
-  ERROR_MESSAGES,
   fillText,
   OUTCOME_LABELS,
   CATALOG_VERSION,
@@ -25,10 +25,12 @@ import {
   type Outcome,
   type Section,
 } from "@/lib/checks/catalog";
+import { buildFixHelp, type FixHelp as FixHelpTexts } from "@/lib/checks/fix-guide";
 import type { Frame, PageSpeedSummary } from "@/lib/checks/pagespeed";
 import type { CheckResult } from "@/lib/checks/result";
 import type { ScanReport as Report } from "@/lib/checks/scan";
 import { summarize, type Summary } from "@/lib/checks/summary";
+import { explanationOf, headlineOf } from "@/lib/checks/texts";
 import {
   isRecommended,
   sectionScore,
@@ -116,6 +118,7 @@ export function ScanReport({
           pending,
           Object.fromEntries(sections.map(({ section, score }) => [section, "value" in score ? score.value : null])),
         )}
+        fixHelp={buildFixHelp(report, scores, pending)}
       />
       <SectionCards sections={sections} pending={pending} />
       {sections.map(({ section, score, results }) => (
@@ -192,7 +195,7 @@ function SectionCards({ sections, pending }: { sections: { section: Section; sco
  * "Cosa fare" (decided in M6): one sentence on the areas, then at most three things to do, in
  * order, each with who usually does it and how much work it is. Computed in summary.ts.
  */
-function ReportSummary({ summary }: { summary: Summary }) {
+function ReportSummary({ summary, fixHelp }: { summary: Summary; fixHelp?: FixHelpTexts }) {
   if (!summary.sentence && summary.priorities.length === 0) return null;
   return (
     <div aria-labelledby="summary-title" role="region" className="flex flex-col gap-4 rounded-2xl bg-surface-raised p-5 sm:p-6">
@@ -237,6 +240,7 @@ function ReportSummary({ summary }: { summary: Summary }) {
       )}
       {summary.rest && <p className="text-sm text-ink-muted">{summary.rest}</p>}
       {summary.priorities.length > 0 && <p className="text-xs text-ink-subtle">{SUMMARY_TEXTS.estimates}</p>}
+      {fixHelp && <FixHelp {...fixHelp} />}
     </div>
   );
 }
@@ -426,22 +430,10 @@ function anchorOf(result: CheckResult): string {
   return result.id === "opportunity" ? `check-opportunity-${result.values?.audit}` : `check-${result.id}`;
 }
 
-function textsOf(result: CheckResult) {
-  const check: CheckDefinition = CHECKS[result.id];
-  if (result.outcome === "unverified") return undefined;
-  return (result.variant && check.variants?.[result.variant]) || check.texts[result.outcome];
-}
-
-function headlineOf(result: CheckResult): string {
-  const texts = textsOf(result);
-  return texts ? fillText(texts.headline, result.values) : CHECKS[result.id].label;
-}
-
 function ResultItem({ result }: { result: CheckResult }) {
   const check: CheckDefinition = CHECKS[result.id];
   const style = OUTCOME_STYLE[result.outcome];
-  const texts = textsOf(result);
-  const explanation = texts ? fillText(texts.explanation, result.values) : result.reason && ERROR_MESSAGES[result.reason];
+  const explanation = explanationOf(result);
 
   return (
     <li id={anchorOf(result)} className="grid scroll-mt-6 grid-cols-[1.5rem_1fr] gap-x-3 border-t border-edge-subtle py-4">
