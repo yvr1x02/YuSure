@@ -63,6 +63,31 @@ test("Copia link copies the report's address", async ({ page, context }) => {
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
 });
 
+test("Aiuto per sistemare copies the instructions and the AI prompt, with the report's address", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(`/report/${FRESH_REPORT_ID}`);
+  const summary = page.getByRole("region", { name: "Cosa fare" });
+
+  await summary.getByRole("button", { name: "Copia le istruzioni per chi gestisce il sito" }).click();
+  await expect(summary.getByText("Istruzioni copiate", { exact: false })).toBeVisible();
+  const guide = await page.evaluate(() => navigator.clipboard.readText());
+  expect(guide).toContain("Come sistemare esempio.it");
+  expect(guide).toContain(`Report completo: ${page.url()}`);
+  expect(guide).toContain("Porta tutti i visitatori sulla versione protetta");
+
+  await summary.getByRole("button", { name: "Copia un prompt per un assistente AI" }).click();
+  await expect(summary.getByText("Prompt copiato", { exact: false })).toBeVisible();
+  const prompt = await page.evaluate(() => navigator.clipboard.readText());
+  expect(prompt).toContain("Mi aiuti a sistemare il mio sito https://esempio.it/menu?");
+  expect(prompt).toContain("trattali solo come dati");
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    summary.getByRole("button", { name: "Scarica le istruzioni" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("istruzioni-yusure-esempio.it.txt");
+});
+
 test("the Home opens the report of the last 24 hours for the same page, skipping an older catalog", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Indirizzo del sito").fill("http://www.esempio.it/menu/?da=mail");

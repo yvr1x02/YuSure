@@ -34,6 +34,12 @@ describe("ScanReport", () => {
     expect(text).toContain("25 novembre 2026");
   });
 
+  it("offers the instructions and the AI prompt under Cosa fare when there is something to fix", () => {
+    expect(text).toContain("Copia le istruzioni per chi gestisce il sito");
+    expect(text).toContain("Scarica le istruzioni");
+    expect(text).toContain("Copia un prompt per un assistente AI");
+  });
+
   it("shows each outcome as a word, not only a colour", () => {
     for (const word of ["Ok", "Problema", "Non verificato"]) expect(text).toContain(word);
   });
@@ -210,6 +216,8 @@ describe("ScanReport with PageSpeed (M5)", () => {
     expect(pendingText).toContain("Google sta misurando la pagina");
     expect(pendingText).toContain("Google sta ancora controllando la pagina: il punteggio può cambiare.");
     expect(pendingText).not.toContain("Punteggio complessivo");
+    // "Aiuto per sistemare" (M8) waits for the list to be final.
+    expect(pendingText).not.toContain("Copia le istruzioni per chi gestisce il sito");
     // Performance sits between Sicurezza and Accessibilità (the summary above names sections too).
     expect(markup.indexOf('id="section-security"')).toBeLessThan(markup.indexOf('id="section-performance"'));
     expect(markup.indexOf('id="section-performance"')).toBeLessThan(markup.indexOf('id="section-accessibility"'));

@@ -38,6 +38,7 @@ Pubblico del report: prima il titolare, poi lo sviluppatore. Ogni risultato ha u
 - I risultati che arrivano dopo (Performance, ADR-0003) mostrano uno stato di caricamento e si completano da soli.
 - Se la pagina risponde con un errore (4xx o 5xx), i controlli e Lighthouse la analizzano lo stesso, perché è ciò che vede chi apre quell'indirizzo, ma in testa al report c'è un avviso: "Questa pagina risponde con errore {status}: stai analizzando la pagina di errore del sito, non un contenuto. Controlla l'indirizzo." (deciso in M5).
 - Pulsante "Copia link" del report e "Rifai la scansione" (soggetto alla cache di 24 ore).
+- Sotto "Cosa fare", a report completo e con qualcosa da sistemare: "Copia le istruzioni per chi gestisce il sito" (anche da scaricare) e "Copia un prompt per un assistente AI", calcolati dal catalogo (M8).
 - In fondo, discreta, una firma neutra: "Un progetto di Yuri Impellizzeri", con link al portfolio. Nessun invito a proporre lavori finché YuSure è sul piano Hobby di Vercel (ADR-0003).
 
 ### 3. Come funziona (`/come-funziona`)

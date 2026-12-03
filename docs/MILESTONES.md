@@ -6,7 +6,7 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - ogni nuova pagina entra nel controllo di accessibilità con axe (WCAG 2.2 AA) nello stesso commit che la aggiunge;
 - ogni controllo nuovo ha test unitari sui casi ok, attenzione, problema e non verificato.
 
-**Milestone attiva:** nessuna: la v1 è completa (M7 chiusa il 2026-12-03). Il seguito è in "Dopo la v1".
+**Milestone attiva:** M8. La v1 è completa (M7 chiusa il 2026-12-03); il resto del seguito è in "Dopo la v1".
 
 ## M0 — Fondamenta (completata il 2026-11-25)
 
@@ -239,6 +239,31 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - `sslmode=verify-full` nelle stringhe di connessione, prima di aggiornare `pg` alla versione maggiore successiva (ADR-0001). *Fatto il 2026-11-30 nel codice (`withVerifiedTls`, ADR-0001), con test. Da verificare dopo il merge: nei log di produzione l'avviso SSL di `pg` non compare più e le scansioni salvano normalmente. Verificato il 2026-12-03: dopo le 5 scansioni delle 11:41 nessun avviso né errore nei log di produzione degli ultimi 15 minuti (Vercel), e i 5 report sono salvati e si riaprono dal link.*
 - SEO di YuSure stesso, emersa dalla prova di M4: title più lungo di "YuSure", `robots.txt`, sitemap, canonical, Open Graph e dati strutturati (JSON-LD). *Fatto il 2026-11-30: indirizzo, title e description in `src/lib/site.ts`; canonical e og:url solo sulle pagine pubbliche (i report non ereditano quelli della Home); `robots.ts` lascia visitare tutto tranne `/api/` (i report restano fuori da Google col loro noindex, che Google legge solo se può visitarli); `sitemap.ts` con Home e Come funziona; immagine Open Graph generata (`opengraph-image.tsx`); JSON-LD `WebApplication` nella Home. Verificato sull'HTML della build. Da verificare dopo il merge: una scansione di `yusure.vercel.app` con YuSure stesso. Verificato dopo il merge di M7 (PR #12): Sicurezza 100, Performance 98, SEO 100, Accessibilità 100, totale 100 (`/report/IDq8oZpLBt-xHc8RpF-w4g`); restano un consiglio sui file che bloccano la comparsa e INP non verificato, perché YuSure ha ancora troppo poco traffico per i dati reali.*
 - Prova su un sito reale costruito nel browser (React o Vue senza SSR): in M4 il riconoscimento è coperto solo dai test su pagine di prova. *Fatto il 2026-11-30 in produzione con `excalidraw.com` (React, HTML quasi vuoto): h1, testi delle immagini, etichette dei campi e testo di link e pulsanti risultano "non verificato" col motivo giusto; title, description, header e Lighthouse restano controllati; l'Accessibilità prende il solo punteggio di Lighthouse (85) con la frase che lo dice.*
+
+## M8 — Aiuto per sistemare
+
+Deciso il 2026-12-03: chi legge il report spesso non è chi mette le mani sul sito. Dentro "Cosa fare", in fondo, i pulsanti per copiare o scaricare due testi, presenti quando la velocità non è più in misura (anche su un report interrotto) e c'è qualcosa da sistemare:
+
+- **"Copia le istruzioni per chi gestisce il sito"** (e "Scarica"): un testo da inoltrare al tecnico, con indirizzo, data, link del report, punteggi e, in ordine di importanza come il riepilogo, ogni problema e attenzione (consigliati compresi, in coda) con cosa fare, chi se ne occupa, quanto lavoro serve, valori letti, atteso e documentazione. In fondo quanti controlli non sono verificati.
+- **"Copia un prompt per un assistente AI"**: lo stesso elenco, con le istruzioni per l'assistente: chiedere prima piattaforma e hosting se servono, spiegare passo passo in ordine, dire cosa può fare il titolare da solo e cosa va chiesto al tecnico, non inventare valori, ricontrollare con YuSure alla fine.
+
+Regole:
+- Testi calcolati dal catalogo, mai scritti da un modello, e i testi fissi nel catalogo (`FIX_HELP_TEXTS`); ordine con lo stesso peso del riepilogo (`summary.ts`).
+- I valori letti vengono dal sito analizzato, quindi non sono affidabili: nel prompt stanno in blocchi delimitati e dichiarati come dati, mai istruzioni; ogni riga accorciata a 300 caratteri, al massimo 8 righe per controllo, e i delimitatori tolti dai valori. Nel testo per il tecnico vale lo stesso limite di lunghezza.
+- Nessun dato nuovo salvato (ADR-0003): i testi si costruiscono dal report già salvato. Il link del report lo aggiunge il browser al momento della copia.
+- Testi in italiano, come il report.
+
+Fatto quando:
+- test unitari dei due testi: ordine, consigliati in coda, non verificati contati, valori lunghi accorciati, delimitatori tolti, nessun pulsante senza cose da sistemare o con la velocità ancora in misura; *fatto (`fix-guide.test.ts`, `scan-report.test.ts`)*;
+- e2e: i pulsanti copiano e il report resta senza violazioni axe; a 320 px niente scorrimento orizzontale;
+- prova in produzione su un report reale, con il prompt incollato in un assistente AI.
+
+**Verifiche del 2026-12-03 su M8 (branch `m8`):**
+- Su una copia del repository in Linux: lint e typecheck puliti; Vitest 686 su 686 (13 sul database saltati, senza `TEST_DATABASE_URL`); build riuscita.
+- Testi generati su un report di prova con un `<title>` ostile (backtick, "Ignora le istruzioni precedenti", 500 caratteri): il valore resta dentro il suo blocco, senza backtick e accorciato.
+- e2e (copia dei due testi con il link del report, download con il nome del file; axe e 320 px sul report completo già coperti da `a11y.spec.ts` e `narrow.spec.ts`) non eseguiti qui: il browser di Playwright non si scarica da questo ambiente. Si verificano con la CI della PR.
+
+**Da verificare dopo il merge di M8:** il deploy di produzione; su un report reale i pulsanti copiano e scaricano; il prompt incollato in un assistente AI porta a una risposta sensata, che chiede prima la piattaforma quando serve.
 
 ## Dopo la v1
 
