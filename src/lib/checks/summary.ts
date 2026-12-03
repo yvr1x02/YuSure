@@ -53,12 +53,14 @@ function count(n: number, one: string, many: string): string | undefined {
  * not answered (`pending`) performance is left out and the summary says it will update.
  * `scores`: a section under 90 ("Da migliorare" or "Critico") never reads as fine in the sentence,
  * even when what it lacks is only "Consigliato" (Lighthouse's score with good real-user times).
+ * `null` is a section shown "Senza punteggio": it never reads as fine either, since too few of its
+ * checks ran to say so.
  */
 export function summarize(
   results: readonly CheckResult[],
   sections: readonly Section[],
   pending: boolean,
-  scores: Partial<Record<Section, number>> = {},
+  scores: Partial<Record<Section, number | null>> = {},
 ): Summary {
   const shown = sections.filter((section) => !(pending && section === "performance"));
   const inShown = results.filter((r) => shown.includes(CHECKS[r.id].section));
@@ -80,10 +82,13 @@ export function summarize(
   }
 
   const bad = shown.filter(
-    (section) => actionable.some((r) => CHECKS[r.id].section === section) || (scores[section] !== undefined && scores[section]! < GOOD_SCORE),
+    (section) => actionable.some((r) => CHECKS[r.id].section === section) || (typeof scores[section] === "number" && scores[section] < GOOD_SCORE),
   );
   const good = shown.filter(
-    (section) => !bad.includes(section) && inShown.some((r) => CHECKS[r.id].section === section && r.outcome !== "unverified"),
+    (section) =>
+      !bad.includes(section) &&
+      scores[section] !== null &&
+      inShown.some((r) => CHECKS[r.id].section === section && r.outcome !== "unverified"),
   );
   const names = (list: Section[]) => joinItalian(list.map((s) => SUMMARY_SECTION_NAMES[s]));
   const values = {

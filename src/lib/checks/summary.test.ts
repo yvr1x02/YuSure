@@ -67,6 +67,17 @@ describe("report summary", () => {
     expect(priorities).toEqual([]);
   });
 
+  it("never calls a section without a score fine, even when the few checks that ran are ok", () => {
+    // allbirds.com, 2026-12-03: page over 2 MB, 2 SEO checks of 11 ran (robots.txt, sitemap), both ok.
+    const { sentence } = summarize(
+      [r("https", "ok"), r("robotsTxt", "ok"), r("sitemap", "ok"), r("title", "unverified")],
+      ["security", "seo"],
+      false,
+      { security: 100, seo: null },
+    );
+    expect(sentence).toBe("La sicurezza va bene.");
+  });
+
   it("leaves performance out while PageSpeed is running, and says so", () => {
     const summary = summarize([r("https", "ok"), r("lcp", "problem")], ALL, true);
     expect(summary.pending).toBe(true);

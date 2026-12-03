@@ -6,6 +6,8 @@
 
 ![La Home di YuSure](docs/screenshots/home.png)
 
+![Un report: punteggio, il riepilogo "Cosa fare" e le prime tre cose da sistemare](docs/screenshots/report.png)
+
 ## Cosa fa
 
 - **Sicurezza:** https, passaggio da http a https, certificato e scadenza, HSTS, contenuti misti, header di sicurezza, cookie, versioni del software esposte.
