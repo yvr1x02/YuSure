@@ -7,12 +7,13 @@ import ansa from "@/lib/checks/pagespeed-fixtures/visitors-ansa.json";
 import { visitorsOf } from "@/lib/checks/visitors";
 
 import { settleVisitors } from "./guests";
-import { HEIGHT, luggageOf, project, ROOMS, settle, under, walk, WALK_MS, WIDTH, ZOOM, zoomOn, type Guest } from "./layout";
+import { HEIGHT, luggageOf, project, ROOMS, settle, under, walk, WALK_MS, WIDTH, ZOOM, zoomOn, type Figure, type Guest } from "./layout";
 import { encodePng } from "./png";
 import { Pixels } from "./pixels";
 import { renderHouse } from "./render";
 
 const guest = (family: VisitorFamily, arrival: number | null = 0, bytes: number | null = 0): Guest => ({ family, arrival, bytes });
+const house = (figures: Figure[]) => ({ figures, leavers: [] });
 const crowd = settleVisitors(visitorsOf(ansa.lighthouseResult.entities, ansa.lighthouseResult.audits)!);
 
 describe("settle", () => {
@@ -34,7 +35,7 @@ describe("settle", () => {
   });
 
   it("has no replay without guests or without every arrival time", () => {
-    expect(settle([])).toEqual({ figures: [], duration: 0 });
+    expect(settle([])).toEqual({ figures: [], leavers: [], duration: 0 });
     expect(settle([guest("social", 10), guest("social", null)]).duration).toBe(0);
   });
 
@@ -43,6 +44,21 @@ describe("settle", () => {
       expect(path[0][1]).toBeGreaterThan(10);
       for (const coordinate of path.at(-1)!) expect(coordinate).toBeLessThan(10);
     }
+  });
+});
+
+describe("who is new and who left (M10)", () => {
+  it("marks the new ones and puts who left in the garden, outside the house", () => {
+    const { figures, leavers } = settle([guest("supplier"), { ...guest("social"), isNew: true }], ["advertiser", "counter"]);
+    expect(figures.map(({ isNew }) => isNew)).toEqual([false, true]);
+    expect(leavers.map(({ family }) => family)).toEqual(["advertiser", "counter"]);
+    for (const { spot } of leavers) expect(Math.max(...spot)).toBeGreaterThan(10.35);
+  });
+
+  it("has places for five, and draws both differently from before", () => {
+    expect(settle([], Array.from({ length: 9 }, () => "unknown" as const)).leavers).toHaveLength(5);
+    const pictures = [settle([guest("social")]), settle([{ ...guest("social"), isNew: true }]), settle([guest("social")], ["counter"])];
+    expect(new Set(pictures.map((stay) => encodePng(renderHouse(stay)).toString("base64"))).size).toBe(3);
   });
 });
 
@@ -95,28 +111,28 @@ describe("renderHouse", () => {
   const same = (a: Pixels, b: Pixels) => Buffer.from(a.data.buffer).equals(Buffer.from(b.data.buffer));
 
   it("draws the same picture every time, also after a replay", () => {
-    const first = renderHouse(crowd.figures);
-    for (let time = 0; time < crowd.duration; time += 400) renderHouse(crowd.figures, { time });
-    expect(same(renderHouse(crowd.figures), first)).toBe(true);
+    const first = renderHouse(crowd);
+    for (let time = 0; time < crowd.duration; time += 400) renderHouse(crowd, { time });
+    expect(same(renderHouse(crowd), first)).toBe(true);
     // The end of the replay is the still picture.
-    expect(same(renderHouse(crowd.figures, { time: crowd.duration }), first)).toBe(true);
+    expect(same(renderHouse(crowd, { time: crowd.duration }), first)).toBe(true);
   });
 
   it("shows only who has arrived; with reduced motion, already in place", () => {
     const [figure] = settle([guest("counter", 0)]).figures;
-    const empty = renderHouse([]);
-    expect(same(renderHouse([{ ...figure, start: 100 }], { time: 99 }), empty)).toBe(true);
-    expect(same(renderHouse([figure], { time: WALK_MS / 2 }), renderHouse([figure]))).toBe(false);
-    expect(same(renderHouse([figure], { time: WALK_MS / 2, still: true }), renderHouse([figure]))).toBe(true);
+    const empty = renderHouse(house([]));
+    expect(same(renderHouse(house([{ ...figure, start: 100 }]), { time: 99 }), empty)).toBe(true);
+    expect(same(renderHouse(house([figure]), { time: WALK_MS / 2 }), renderHouse(house([figure])))).toBe(false);
+    expect(same(renderHouse(house([figure]), { time: WALK_MS / 2, still: true }), renderHouse(house([figure])))).toBe(true);
   });
 
   it("has a different drawing for every family, and marks the selected one", () => {
     const pictures = (Object.keys(VISITOR_FAMILIES) as VisitorFamily[]).map((family) => {
       const [figure] = settle([guest("unknown")]).figures;
-      return encodePng(renderHouse([{ ...figure, family }])).toString("base64");
+      return encodePng(renderHouse(house([{ ...figure, family }]))).toString("base64");
     });
     expect(new Set(pictures).size).toBe(Object.keys(VISITOR_FAMILIES).length);
-    expect(same(renderHouse(crowd.figures, { selected: 3 }), renderHouse(crowd.figures))).toBe(false);
+    expect(same(renderHouse(crowd, { selected: 3 }), renderHouse(crowd))).toBe(false);
   });
 });
 
@@ -138,7 +154,7 @@ describe("encodePng", () => {
   });
 
   it("is a few kilobytes for the fullest house", () => {
-    expect(encodePng(renderHouse(crowd.figures)).length).toBeLessThan(20_000);
+    expect(encodePng(renderHouse(crowd)).length).toBeLessThan(20_000);
   });
 
   it("refuses more colours than a palette holds, instead of drawing wrong ones", () => {

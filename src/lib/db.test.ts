@@ -7,7 +7,7 @@ import { scoresOf } from "@/lib/checks/score";
 import { pool } from "@/lib/db";
 import { deleteExpiredRequests, limitFromEnv, reserveScan } from "@/lib/limits";
 import { normalizeAddress } from "@/lib/safe-request";
-import { completeScan, findRecentScanId, findScan, SCAN_MAX_DURATION_S, saveScan } from "@/lib/scans";
+import { completeScan, findComparison, findRecentScanId, findScan, SCAN_MAX_DURATION_S, saveScan } from "@/lib/scans";
 
 import { migrate } from "../../scripts/migrate.mjs";
 
@@ -83,6 +83,34 @@ describe.skipIf(!database)("database (TEST_DATABASE_URL)", () => {
       const { rows } = await pool.query("select cache_key, domain, status, checks from scans where id = $1", [id]);
       expect(rows[0]).toMatchObject({ cache_key: "esempio.it/menu", domain: "esempio.it", status: "running" });
       expect(rows[0].checks.catalogVersion).toBe(CATALOG_VERSION);
+    });
+
+    it("compares a report with the last complete one of the same page before it (M10)", async () => {
+      const pagespeed = { performance: 87, accessibility: 95, data: "lab", frames: [{ timing: 1, data: "x" }] } as const;
+      const at = (hoursAgo: number) => new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
+      const save = async (address: string, hoursAgo: number, results: CheckResult[], status: "done" | "partial" | "running" = "done") => {
+        const id = await saveScan(normalizeAddress(address), { ...report, scannedAt: at(hoursAgo), results });
+        if (status !== "running") await completeScan(id, results, { ...pagespeed, frames: [...pagespeed.frames] }, scoresOf(results, { ...pagespeed, frames: [] }), status);
+        return id;
+      };
+      const redirect = (outcome: CheckResult["outcome"]): CheckResult[] => [{ id: "httpRedirect", outcome, found: [] }];
+
+      const oldest = await save("esempio.it/menu", 90, redirect("problem"));
+      const before = await save("www.esempio.it/menu/", 60, redirect("warning"));
+      // None of these counts: not complete, or another page.
+      await save("esempio.it/menu", 50, redirect("problem"), "partial");
+      await save("esempio.it/menu", 40, redirect("problem"), "running");
+      await save("esempio.it/", 30, redirect("problem"));
+      const current = await save("http://esempio.it/menu", 1, redirect("ok"));
+
+      const comparison = await findComparison((await findScan(current))!);
+      expect(comparison?.since).toBe((await findScan(before))!.report.scannedAt);
+      expect(comparison?.better).toEqual(redirect("ok"));
+      // The link of someone else's report must not leak.
+      expect(JSON.stringify(comparison)).not.toContain(before);
+
+      expect(await findComparison((await findScan(oldest))!)).toBeUndefined();
+      expect(await findComparison((await findScan(await save("esempio.it/menu", 0, redirect("ok"), "running")))!)).toBeUndefined();
     });
 
     it("completes a running report with PageSpeed's results, only once", async () => {

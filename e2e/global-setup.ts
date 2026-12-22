@@ -1,6 +1,8 @@
 import pg from "pg";
 
 import {
+  AFTER_REPORT_ID,
+  BEFORE_REPORT_ID,
   ERROR_PAGE_REPORT_ID,
   FRESH_REPORT_ID,
   INTERRUPTED_REPORT_ID,
@@ -54,6 +56,20 @@ export default async function globalSetup() {
       accessibility: { value: 44, partial: false },
     },
   };
+  // The same page before: no https, a better title, and another guest in the place of iubenda.
+  const before = {
+    checks: {
+      ...fresh.checks,
+      results: fresh.checks.results.map((result) =>
+        result.id === "https" ? { ...result, outcome: "problem" } : result.id === "title" ? { id: "title", outcome: "ok", found: [] } : result,
+      ),
+      pagespeed: {
+        ...PAGESPEED_SUMMARY,
+        visitors: PAGESPEED_SUMMARY.visitors.map((visitor) => (visitor.name === "iubenda" ? { ...visitor, name: "Hotjar", category: "analytics", hosts: ["static.hotjar.com"] } : visitor)),
+      },
+    },
+    scores: { ...fresh.scores, performance: { value: 40, partial: false } },
+  };
   const old = { checks: { catalogVersion: 1, results: security }, scores: { security: { unverified: 1, checks: 3 } } };
   const client = new pg.Client({ connectionString: url });
   await client.connect();
@@ -66,6 +82,8 @@ export default async function globalSetup() {
       // Other pages: the Home's cache test must keep finding the fresh report of /menu.
       [PENDING_REPORT_ID, "attesa", "0 seconds", "running", firstPhase],
       [INTERRUPTED_REPORT_ID, "interrotto", "10 minutes", "running", firstPhase],
+      [BEFORE_REPORT_ID, "confronto", "9 days", "done", before],
+      [AFTER_REPORT_ID, "confronto", "2 days", "done", fresh],
       [ERROR_PAGE_REPORT_ID, "non-esiste", "1 hour", "done", { ...fresh, checks: { ...fresh.checks, errorStatus: 404 } }],
     ] as const) {
       await client.query(

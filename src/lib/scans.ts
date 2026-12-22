@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { cacheKey, normalizedDomain } from "@/lib/cache-key";
 import { CATALOG_VERSION } from "@/lib/checks/catalog";
+import { compareScans, type Comparison } from "@/lib/checks/compare";
 import type { PageOutline } from "@/lib/checks/outline";
 import type { PageSpeedSummary } from "@/lib/checks/pagespeed";
 import type { CheckResult } from "@/lib/checks/result";
@@ -87,28 +88,45 @@ export async function completeScan(
   );
 }
 
+type ScanRow = { id: string; url: string; created_at: Date; status: ScanStatus; checks: ChecksColumn; scores: Scores };
+
+const toSavedScan = ({ id, url, created_at, status, checks, scores }: ScanRow): SavedScan => ({
+  id,
+  report: {
+    url,
+    scannedAt: created_at.toISOString(),
+    ...(checks.readOverHttp && { readOverHttp: checks.readOverHttp }),
+    ...(checks.errorStatus && { errorStatus: checks.errorStatus }),
+    ...(checks.outline && { outline: checks.outline }),
+    results: checks.results,
+  },
+  scores,
+  catalogVersion: checks.catalogVersion,
+  status,
+  ...(checks.pagespeed && { pagespeed: checks.pagespeed }),
+});
+
 export async function findScan(id: string): Promise<SavedScan | undefined> {
   // Anything else cannot be a report: no query for it.
   if (!REPORT_ID.test(id)) return undefined;
-  const { rows } = await pool.query<{ url: string; created_at: Date; status: ScanStatus; checks: ChecksColumn; scores: Scores }>(
-    "select url, created_at, status, checks, scores from scans where id = $1",
-    [id],
+  const { rows } = await pool.query<ScanRow>("select id, url, created_at, status, checks, scores from scans where id = $1", [id]);
+  return rows[0] && toSavedScan(rows[0]);
+}
+
+/**
+ * What changed in a finished report since the last complete scan of the same page (M10, ADR-0006).
+ * The previous report's id never leaves this function: its link belongs to who made it.
+ */
+export async function findComparison(saved: SavedScan): Promise<Comparison | undefined> {
+  if (saved.status === "running") return undefined;
+  // Without the frames of the load: they are most of a report's size and nothing compares them.
+  const { rows } = await pool.query<ScanRow>(
+    `select previous.id, previous.url, previous.created_at, previous.status, previous.checks #- '{pagespeed,frames}' as checks, previous.scores
+     from scans current
+     join scans previous on previous.cache_key = current.cache_key and previous.created_at < current.created_at and previous.status = 'done'
+     where current.id = $1
+     order by previous.created_at desc limit 1`,
+    [saved.id],
   );
-  const row = rows[0];
-  if (!row) return undefined;
-  return {
-    id,
-    report: {
-      url: row.url,
-      scannedAt: row.created_at.toISOString(),
-      ...(row.checks.readOverHttp && { readOverHttp: row.checks.readOverHttp }),
-      ...(row.checks.errorStatus && { errorStatus: row.checks.errorStatus }),
-      ...(row.checks.outline && { outline: row.checks.outline }),
-      results: row.checks.results,
-    },
-    scores: row.scores,
-    catalogVersion: row.checks.catalogVersion,
-    status: row.status,
-    ...(row.checks.pagespeed && { pagespeed: row.checks.pagespeed }),
-  };
+  return rows[0] && compareScans(toSavedScan(rows[0]), saved);
 }

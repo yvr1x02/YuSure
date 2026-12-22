@@ -1178,6 +1178,23 @@ export const VISITOR_TEXTS = {
   ],
 };
 
+/** "Dall'ultima volta" (M10): the comparison with the previous scan of the same page. */
+export const COMPARISON_TEXTS = {
+  title: "Dall'ultima volta",
+  since: "Cosa è cambiato rispetto alla scansione del {date}.",
+  nothing: "Nessun cambiamento rispetto alla scansione del {date}.",
+  total: "Complessivo",
+  before: "prima",
+  after: "adesso",
+  better: "Migliorato",
+  worse: "Peggiorato",
+  arrived: "Nuovi in casa:",
+  left: "Non si sono più visti:",
+  visitorsNote: "Un servizio può anche non collegarsi a ogni visita: se manca una volta, non è detto che sia stato tolto.",
+  isNew: "Nuovo",
+  rescan: "Una nuova analisi ti dirà anche cosa è cambiato.",
+};
+
 /** The house of "Chi entra" (docs/DESIGN.md, "La casa"). */
 export const HOUSE_TEXTS = {
   alt: "Una casetta in pixel art con {count} personaggi, uno per ogni servizio dell'elenco qui sotto.",
@@ -1185,6 +1202,7 @@ export const HOUSE_TEXTS = {
   altEmpty: "Una casetta in pixel art senza ospiti, con un gatto sul tappeto.",
   hint: "Il sito è la casa, i servizi sono gli ospiti. Tocca un personaggio per sapere chi è.",
   luggage: "Il bagaglio dice quanto hanno scaricato: valigia da 50 kB, baule da 300 kB, carrello da 1 MB.",
+  guestsChanged: "Il cartellino giallo segna chi è nuovo; in giardino, di spalle, chi l'altra volta c'era.",
   full: "In casa non c'è posto per tutti: gli altri {count} sono solo nell'elenco.",
   play: "Guarda gli arrivi",
   replay: "Rivedi gli arrivi",

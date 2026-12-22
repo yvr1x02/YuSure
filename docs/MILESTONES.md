@@ -6,7 +6,7 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - ogni nuova pagina entra nel controllo di accessibilità con axe (WCAG 2.2 AA) nello stesso commit che la aggiunge;
 - ogni controllo nuovo ha test unitari sui casi ok, attenzione, problema e non verificato.
 
-**Milestone attiva:** M9. La v1 è completa (M7 chiusa il 2026-12-03); di M8 restano le verifiche dopo il merge. Il resto del seguito è in "Dopo la v1".
+**Milestone attiva:** M10. La v1 è completa (M7 chiusa il 2026-12-03); di M8 e M9 restano le verifiche dopo il merge. Il resto del seguito è in "Dopo la v1".
 
 ## M0 — Fondamenta (completata il 2026-11-25)
 
@@ -297,6 +297,21 @@ Decisioni:
 - il link di un report nuovo su WhatsApp e LinkedIn mostra la sua casa;
 - replay e zoom su un telefono vero.
 
+## M10 — Dall'ultima volta
+
+Deciso il 2026-12-22 (ADR-0006): quando la stessa pagina è già stata analizzata, il report dice cosa è cambiato. È il motivo per tornare dopo aver sistemato qualcosa.
+
+- Sezione "Dall'ultima volta" dopo "Cosa fare": punteggi, controlli migliorati e peggiorati, servizi nuovi e non più visti. Se non è cambiato nulla, lo dice.
+- Nella casa: cartellino giallo per chi è nuovo, in giardino di spalle chi non c'è più.
+- Sotto "Rifai la scansione" una riga dice che la nuova analisi mostrerà i cambiamenti.
+- Nessuna migrazione e nessun dato in più salvato; il link del report precedente non compare mai.
+
+**Verifiche del 2026-12-22 (branch `m10`):** lint e typecheck puliti; Vitest 749 su 749, database compreso (scelta della scansione precedente, link mai esposto); build riuscita; e2e 51 su 51 con Chrome 159.
+
+**Da verificare dopo il merge:**
+- in produzione, una seconda scansione di un sito già analizzato da più di 24 ore mostra la sezione con la data giusta;
+- due scansioni dello stesso sito senza modifiche, a un giorno di distanza, non segnalano cambiamenti finti; se succede, si rivedono le soglie.
+
 ## Dopo la v1
 
 - CSP con nonce senza `'unsafe-inline'` negli script (spostata da M7, vedi lì i costi).
@@ -305,5 +320,4 @@ Decisioni:
 
 - Inglese.
 - PDF del report, con uno stile di stampa chiaro (il sito è solo scuro dalla v1, M6).
-- Confronto con una scansione precedente dello stesso dominio.
 - Passare dai Cron Jobs di Vercel a Vercel Schedules quando escono dalla beta (Vercel definisce i Cron Jobs "legacy").

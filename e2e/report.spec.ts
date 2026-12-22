@@ -3,6 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
 import {
+  AFTER_REPORT_ID,
+  BEFORE_REPORT_ID,
   ERROR_PAGE_REPORT_ID,
   FRESH_REPORT_ID,
   INTERRUPTED_REPORT_ID,
@@ -103,6 +105,21 @@ test("the house and the link preview are images; without the data the house is n
     expect(image.status()).toBe(200);
     expect(image.headers()["content-type"]).toBe("image/png");
   }
+});
+
+test("a second scan says what changed since the first, without its link", async ({ page }) => {
+  await page.goto(`/report/${AFTER_REPORT_ID}`);
+  const changes = page.getByRole("region", { name: "Dall'ultima volta" });
+  await expect(changes.getByRole("heading", { name: "Migliorato" })).toBeVisible();
+  await expect(changes.getByRole("link", { name: "Il titolo della pagina è molto corto (5 caratteri)" })).toBeVisible();
+  await expect(changes.getByText("Nuovi in casa: iubenda.")).toBeVisible();
+  await expect(changes.getByText("Non si sono più visti: Hotjar.")).toBeVisible();
+  expect(await page.content()).not.toContain(BEFORE_REPORT_ID);
+  await expect(page.getByText("Una nuova analisi ti dirà anche cosa è cambiato.")).toBeVisible();
+
+  await page.goto(`/report/${BEFORE_REPORT_ID}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Dall'ultima volta" })).toHaveCount(0);
 });
 
 test("a report of an older catalog says so and shows only what it has", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { HEIGHT, project, walk, WALK_MS, WIDTH, type Figure } from "./layout";
+import { HEIGHT, project, walk, WALK_MS, WIDTH, type Stay } from "./layout";
 import { FEET, luggage, person, STANDING, tag, type Pose } from "./people";
 import { dither, INK, Pixels } from "./pixels";
 import { DOORBELL, scene, sky } from "./scene";
@@ -15,17 +15,19 @@ export type Moment = {
   still?: boolean;
 };
 
+type Guests = Pick<Stay, "figures" | "leavers">;
+
 /** The whole picture of "Chi entra": the night, the house and who is in it. */
-export function renderHouse(figures: readonly Figure[], moment: Moment = {}): Pixels {
+export function renderHouse(stay: Guests, moment: Moment = {}): Pixels {
   night ??= sky(WIDTH, HEIGHT, MOON);
   const frame = new Pixels(WIDTH, HEIGHT);
   frame.data.set(night.data);
-  drawHouse(frame, figures, moment);
+  drawHouse(frame, stay, moment);
   return frame;
 }
 
 /** The house alone, on any background, its top left corner at (left, top). */
-export function drawHouse(frame: Pixels, figures: readonly Figure[], { time = Infinity, selected, still = false }: Moment = {}, left = 0, top = 0) {
+export function drawHouse(frame: Pixels, { figures, leavers }: Guests, { time = Infinity, selected, still = false }: Moment = {}, left = 0, top = 0) {
   const { ground, furniture } = scene();
   frame.draw(ground, left, top);
 
@@ -43,6 +45,14 @@ export function drawHouse(frame: Pixels, figures: readonly Figure[], { time = In
 
   const layers = [
     ...furniture.map(({ depth, sprite }) => ({ depth, draw: () => frame.draw(sprite, left, top) })),
+    ...leavers.map(({ family, spot }) => ({
+      depth: spot[0] + spot[1],
+      draw: () => {
+        const [x, y] = [project(...spot)[0] + left, project(...spot)[1] + top];
+        shadow(frame, x, y);
+        frame.draw(person(family, { step: 0, back: true }), x - FEET.x, y - FEET.y);
+      },
+    })),
     ...present.map(({ figure, pose, bounce, depth, x, y }) => ({
       depth,
       draw: () => {
@@ -60,7 +70,8 @@ export function drawHouse(frame: Pixels, figures: readonly Figure[], { time = In
   // The numbers above everything, the highlighted one last.
   const order = (index: number) => (index === selected ? 1 : 0);
   for (const { figure, x, y } of present.sort((a, b) => order(a.figure.index) - order(b.figure.index))) {
-    frame.draw(tag(figure.index + 1, figure.index === selected), x, y - FEET.y - 5);
+    const kind = figure.index === selected ? "selected" : figure.isNew ? "new" : "plain";
+    frame.draw(tag(figure.index + 1, kind), x, y - FEET.y - 5);
   }
 }
 

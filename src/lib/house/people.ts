@@ -319,13 +319,16 @@ const DIGITS = [
   "0110100110010111000100010110",
 ];
 
+export type TagKind = "plain" | "new" | "selected";
+const PLATES: Record<TagKind, Color> = { plain: 0xf4ecd0, new: 0xffc93c, selected: 0x9d8ff0 };
+
 const tags = new Map<string, Sprite>();
 /** The number of a visitor in the list, on a plate with a small point; `x` and `y` from the point's tip. */
-export function tag(number: number, selected: boolean): Sprite {
+export function tag(number: number, kind: TagKind): Sprite {
   return once(() => {
     const digits = [...String(number)];
     const width = digits.length * 5 + 3;
-    const plate = selected ? 0x9d8ff0 : 0xf4ecd0;
+    const plate = PLATES[kind];
     const pixels = new Pixels(width + 2, 15);
     pixels.rect(2, 1, width - 2, 11, plate);
     pixels.rect(1, 2, width, 9, plate);
@@ -334,5 +337,5 @@ export function tag(number: number, selected: boolean): Sprite {
       [...DIGITS[Number(digit)]].forEach((on, at) => on === "1" && pixels.set(3 + i * 5 + (at % 4), 3 + Math.floor(at / 4), 0x201c33));
     });
     return { pixels: pixels.outline(), x: -Math.round(width / 2 + 1), y: -14 };
-  }, tags, `${number}-${selected}`);
+  }, tags, `${number}-${kind}`);
 }

@@ -10,6 +10,10 @@ export const INTERRUPTED_REPORT_ID = "e2eReportInterrottoAAA";
 // Of a page that answered 404: the report says so at the top.
 export const ERROR_PAGE_REPORT_ID = "e2eReportPagina404AAAA";
 
+// Two scans of the same page, days apart: the second is compared with the first (M10).
+export const BEFORE_REPORT_ID = "e2eReportPrimaVoltaAAA";
+export const AFTER_REPORT_ID = "e2eReportSecondaVoltaA";
+
 /** PageSpeed's part of a report, as completeWithPageSpeed saves it (catalog v3). */
 export const PAGESPEED_RESULTS = [
   { id: "lcp", outcome: "ok", values: { value: "1,8 s" }, found: ["Test di Google su un telefono simulato: 1,8 s"] },
