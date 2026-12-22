@@ -53,6 +53,12 @@ export default function HowItWorks() {
           </li>
         </ul>
         <p>
+          In fondo al report, <strong className="font-semibold">Chi entra</strong> elenca i servizi di
+          altre aziende che si collegano quando qualcuno apre la pagina, come statistiche, mappe o
+          pubblicità. Lo dice Google mentre misura la velocità. È un’informazione e non cambia il
+          punteggio.
+        </p>
+        <p>
           Analizza solo la pagina che inserisci, più due file pubblici che ogni sito mette a
           disposizione dei motori di ricerca: <code className="font-mono">robots.txt</code> e{" "}
           <code className="font-mono">sitemap.xml</code>.
@@ -116,6 +122,10 @@ export default function HowItWorks() {
           <li>
             L’indirizzo analizzato e i risultati dei controlli, per poter condividere il report con
             un link. Un report contiene solo ciò che il sito mostra a tutti.
+          </li>
+          <li>
+            Dei servizi in “Chi entra” solo nome, tipo, dominio, orario di arrivo e peso: mai gli
+            indirizzi completi, che possono contenere codici personali.
           </li>
           <li>
             Il tuo indirizzo IP non si salva così com’è: serve solo a limitare le scansioni a 5

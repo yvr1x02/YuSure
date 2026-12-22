@@ -15,6 +15,13 @@ for (const path of pages) {
   });
 }
 
+test("the cards of Chi entra fit a 320 px screen when open", async ({ page }) => {
+  await page.goto(`/report/${FRESH_REPORT_ID}`);
+  for (const card of await page.getByRole("region", { name: "Chi entra" }).locator("summary").all()) await card.click();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBe(0);
+});
+
 test("the form can be filled and sent at 320 px", async ({ page }) => {
   await page.goto("/");
   const field = page.getByLabel("Indirizzo del sito");

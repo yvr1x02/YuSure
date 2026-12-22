@@ -1073,6 +1073,111 @@ export const READ_OVER_HTTP_NOTE =
   "I controlli sulla pagina (header, cookie e contenuti) usano la versione http, perché quella https non si è potuta leggere o rimanda a http.";
 
 /** Fills {name} placeholders; a missing value is left visible rather than hidden. */
+/*
+ * "Chi entra" (M9): the services of other companies the page calls. A fact, never an outcome: no
+ * words on the law or on cookies, which YuSure does not measure (ADR-0005).
+ */
+export type VisitorFamily = "supplier" | "handyman" | "counter" | "entertainer" | "social" | "advertiser" | "doorkeeper" | "unknown";
+
+export const VISITOR_FAMILIES: Record<VisitorFamily, { label: string; does: string; ask: string }> = {
+  supplier: {
+    label: "Fornitore",
+    does: "Porta pezzi che servono alla pagina, come caratteri, librerie o immagini.",
+    ask: "Questi file si possono tenere direttamente sul sito?",
+  },
+  handyman: {
+    label: "Tuttofare",
+    does: "Fa un lavoro preciso per il sito, come una mappa, i pagamenti, gli abbonamenti o l'assistenza.",
+    ask: "Serve su questa pagina o solo su altre?",
+  },
+  counter: {
+    label: "Contapersone",
+    does: "Misura le visite: quante persone arrivano, da dove e cosa guardano.",
+    ask: "Qualcuno legge davvero queste statistiche?",
+  },
+  entertainer: {
+    label: "Intrattenitore",
+    does: "Porta contenuti che stanno su un altro sito, come un video.",
+    ask: "Può arrivare solo quando chi visita preme play?",
+  },
+  social: {
+    label: "Social",
+    does: "Collega la pagina a un social network: un pulsante, un post o la misura degli annunci.",
+    ask: "A cosa serve qui: a un pulsante, a un post o alla pubblicità?",
+  },
+  advertiser: {
+    label: "Pubblicitario",
+    does: "Lavora per la pubblicità: la mostra, la misura o la controlla.",
+    ask: "Ci sono annunci o campagne attive che lo usano ancora?",
+  },
+  doorkeeper: {
+    label: "Portiere",
+    does: "Sta alla porta: gestisce i permessi di chi visita o può far entrare altri servizi.",
+    ask: "Quali altri servizi può far entrare?",
+  },
+  unknown: {
+    label: "Sconosciuto",
+    does: "Non è fra i servizi che YuSure riconosce. Non vuol dire che sia pericoloso: può anche essere un altro dominio dello stesso sito.",
+    ask: "A cosa serve e chi l'ha aggiunto?",
+  },
+};
+
+/** Lighthouse's categories (third-party-web). One that is not here is "unknown". */
+export const VISITOR_CATEGORIES: Record<string, VisitorFamily> = {
+  cdn: "supplier",
+  hosting: "supplier",
+  utility: "handyman",
+  "customer-success": "handyman",
+  analytics: "counter",
+  video: "entertainer",
+  content: "entertainer",
+  social: "social",
+  ad: "advertiser",
+  marketing: "advertiser",
+  "tag-manager": "doorkeeper",
+  "consent-provider": "doorkeeper",
+};
+
+/**
+ * Services Lighthouse does not know or files under a category that would mislead, by its name for
+ * them. Only services whose job is certain: a wrong label is worse than "Sconosciuto".
+ */
+export const VISITOR_NAMES: Record<string, { family: VisitorFamily; label?: string }> = {
+  iubenda: { family: "doorkeeper" },
+  "Other Google APIs/SDKs": { family: "handyman", label: "Altri servizi Google" },
+  "Cookie-Script.com": { family: "doorkeeper", label: "Cookie-Script" },
+  Cookiebot: { family: "doorkeeper" },
+  "Scorecard Research": { family: "counter" },
+  "adplay.it": { family: "advertiser", label: "AdPlay" },
+  "confiant-integrations.net": { family: "advertiser", label: "Confiant" },
+  "pbstck.com": { family: "advertiser", label: "Pubstack" },
+  "piano.io": { family: "handyman", label: "Piano" },
+  "raiplay.it": { family: "entertainer", label: "RaiPlay" },
+};
+
+export const VISITOR_TEXTS = {
+  title: "Chi entra",
+  intro: "I servizi di altre aziende che si collegano quando qualcuno apre la pagina. È un'informazione, non un voto: non cambia il punteggio.",
+  countOne: "1 servizio di un'altra azienda, prima di qualsiasi clic.",
+  count: "{count} servizi di altre aziende, prima di qualsiasi clic.",
+  countCapped: "Almeno {count} servizi di altre aziende, prima di qualsiasi clic. Qui ci sono i primi {count}.",
+  nobody: "Nessun servizio di altre aziende: la pagina ha usato solo file del suo dominio.",
+  noTimes: "Questa volta Google non ha dato tutti gli orari: l'ordine di arrivo può essere incompleto.",
+  pending: "Google sta aprendo la pagina: tra poco si vede chi arriva.",
+  unverified: "Non è stato possibile vedere chi entra.",
+  receives: "Come ogni servizio che la pagina chiama, riceve almeno l'indirizzo IP di chi visita e il tipo di browser.",
+  ask: "Da chiedere a chi gestisce il sito:",
+  arrival: "Arrivo",
+  weight: "Peso",
+  hosts: "Domini",
+  limitsTitle: "Cosa dice e cosa non dice questo elenco",
+  limits: [
+    "Google ha aperto la pagina dai suoi server, senza cliccare nulla, nemmeno il banner dei cookie. In un altro Paese, o dopo il consenso, i servizi possono essere diversi.",
+    "Gli orari sono quelli di quella prova: su un telefono vero cambiano.",
+    "L'elenco non dice quali cookie usa ogni servizio, né se il sito rispetta le regole sulla privacy.",
+  ],
+};
+
 export function fillText(text: string, values: Record<string, string> = {}): string {
   return text.replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder);
 }

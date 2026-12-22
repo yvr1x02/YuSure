@@ -1,0 +1,42 @@
+{
+  "lighthouseResult": {
+    "lighthouseVersion": "13.9.0",
+    "entities": [
+      {
+        "name": "vercel.app",
+        "isFirstParty": true,
+        "isUnrecognized": true,
+        "origins": [
+          "https://yusure.vercel.app"
+        ]
+      }
+    ],
+    "audits": {
+      "third-parties-insight": {
+        "details": {
+          "items": []
+        }
+      },
+      "network-requests": {
+        "details": {
+          "items": [
+            {
+              "url": "https://yusure.vercel.app",
+              "entity": "vercel.app",
+              "networkRequestTime": 1477.5329999923706,
+              "transferSize": 42493,
+              "resourceType": "Font"
+            },
+            {
+              "url": "https://yusure.vercel.app",
+              "entity": "vercel.app",
+              "networkRequestTime": 0.9029998779296875,
+              "transferSize": 8066,
+              "resourceType": "Document"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

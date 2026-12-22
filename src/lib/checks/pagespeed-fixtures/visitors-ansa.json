@@ -1,0 +1,450 @@
+{
+  "lighthouseResult": {
+    "lighthouseVersion": "13.9.0",
+    "entities": [
+      {
+        "name": "ansa.it",
+        "isFirstParty": true,
+        "isUnrecognized": true,
+        "origins": [
+          "https://www.ansa.it"
+        ]
+      },
+      {
+        "name": "iubenda",
+        "category": "utility",
+        "origins": [
+          "https://cs.iubenda.com",
+          "https://cdn.iubenda.com",
+          "https://idb.iubenda.com"
+        ]
+      },
+      {
+        "name": "talkscreativity.com",
+        "isUnrecognized": true,
+        "origins": [
+          "https://ads.talkscreativity.com"
+        ]
+      },
+      {
+        "name": "Google/Doubleclick Ads",
+        "category": "ad",
+        "origins": [
+          "https://securepubads.g.doubleclick.net"
+        ]
+      },
+      {
+        "name": "adplay.it",
+        "isUnrecognized": true,
+        "origins": [
+          "https://s.adplay.it"
+        ]
+      },
+      {
+        "name": "Google Tag Manager",
+        "category": "tag-manager",
+        "origins": [
+          "https://www.googletagmanager.com"
+        ]
+      },
+      {
+        "name": "confiant-integrations.net",
+        "isUnrecognized": true,
+        "origins": [
+          "https://cdn.confiant-integrations.net"
+        ]
+      },
+      {
+        "name": "pbstck.com",
+        "isUnrecognized": true,
+        "origins": [
+          "https://boot.pbstck.com",
+          "https://cdn.pbstck.com",
+          "https://intake.pbstck.com"
+        ]
+      },
+      {
+        "name": "Other Google APIs/SDKs",
+        "category": "utility",
+        "origins": [
+          "https://imasdk.googleapis.com"
+        ]
+      },
+      {
+        "name": "raiplay.it",
+        "isUnrecognized": true,
+        "origins": [
+          "https://www.raiplay.it"
+        ]
+      },
+      {
+        "name": "piano.io",
+        "isUnrecognized": true,
+        "origins": [
+          "https://experience-eu.piano.io",
+          "https://code.piano.io",
+          "https://id-eu.piano.io",
+          "https://c2-eu.piano.io",
+          "https://buy-eu.piano.io",
+          "https://i.piano.io"
+        ]
+      },
+      {
+        "name": "Scorecard Research",
+        "category": "ad",
+        "origins": [
+          "https://sb.scorecardresearch.com"
+        ]
+      },
+      {
+        "name": "pubtech.ai",
+        "isUnrecognized": true,
+        "origins": [
+          "https://producer-ovh-node01.intelligence.pubtech.ai:8443",
+          "https://video-provider.pubtech.ai"
+        ]
+      },
+      {
+        "name": "Google Fonts",
+        "category": "cdn",
+        "origins": [
+          "https://fonts.gstatic.com"
+        ]
+      },
+      {
+        "name": "Google Analytics",
+        "category": "analytics",
+        "origins": [
+          "https://www.google-analytics.com"
+        ]
+      },
+      {
+        "name": "Nielsen NetRatings SiteCensus",
+        "category": "analytics",
+        "origins": [
+          "https://cdn-gl.imrworldwide.com",
+          "https://secure-it.imrworldwide.com",
+          "https://mwv6mwfo6iqz2rqvd0isocwl2ugd61797937689.nuid.imrworldwide.com",
+          "https://jlw7i08omd5cvc2iuujlzxnhukf3i1797937689.nuid.imrworldwide.com"
+        ]
+      },
+      {
+        "name": "Cloudflare CDN",
+        "category": "cdn",
+        "origins": [
+          "https://cdnjs.cloudflare.com"
+        ]
+      }
+    ],
+    "audits": {
+      "third-parties-insight": {
+        "details": {
+          "items": [
+            {
+              "entity": "raiplay.it",
+              "transferSize": 1733860,
+              "mainThreadTime": 1745.486
+            },
+            {
+              "entity": "Google Tag Manager",
+              "transferSize": 316724,
+              "mainThreadTime": 351.689
+            },
+            {
+              "entity": "confiant-integrations.net",
+              "transferSize": 163492,
+              "mainThreadTime": 284.911
+            },
+            {
+              "entity": "piano.io",
+              "transferSize": 330376,
+              "mainThreadTime": 268.913
+            },
+            {
+              "entity": "Google/Doubleclick Ads",
+              "transferSize": 311806,
+              "mainThreadTime": 197.815
+            },
+            {
+              "entity": "Nielsen NetRatings SiteCensus",
+              "transferSize": 179453,
+              "mainThreadTime": 161.246
+            },
+            {
+              "entity": "adplay.it",
+              "transferSize": 425244,
+              "mainThreadTime": 158.453
+            },
+            {
+              "entity": "iubenda",
+              "transferSize": 271393,
+              "mainThreadTime": 152.493
+            },
+            {
+              "entity": "Cloudflare CDN",
+              "transferSize": 101575,
+              "mainThreadTime": 148.112
+            },
+            {
+              "entity": "Other Google APIs/SDKs",
+              "transferSize": 319441,
+              "mainThreadTime": 97.834
+            },
+            {
+              "entity": "talkscreativity.com",
+              "transferSize": 71566,
+              "mainThreadTime": 46.014
+            },
+            {
+              "entity": "pbstck.com",
+              "transferSize": 56653,
+              "mainThreadTime": 30.052
+            },
+            {
+              "entity": "Scorecard Research",
+              "transferSize": 8670,
+              "mainThreadTime": 7.806
+            },
+            {
+              "entity": "pubtech.ai",
+              "transferSize": 444,
+              "mainThreadTime": 0.012
+            },
+            {
+              "entity": "Google Fonts",
+              "transferSize": 47363,
+              "mainThreadTime": 0
+            },
+            {
+              "entity": "Google Analytics",
+              "transferSize": 794,
+              "mainThreadTime": 0
+            }
+          ]
+        }
+      },
+      "network-requests": {
+        "details": {
+          "items": [
+            {
+              "url": "https://cdnjs.cloudflare.com",
+              "entity": "Cloudflare CDN",
+              "networkRequestTime": 8110.690999925137,
+              "transferSize": 4518,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://cdnjs.cloudflare.com",
+              "entity": "Cloudflare CDN",
+              "networkRequestTime": 8110.503999978304,
+              "transferSize": 31333,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://cdn-gl.imrworldwide.com",
+              "entity": "Nielsen NetRatings SiteCensus",
+              "networkRequestTime": 6947.045999974012,
+              "transferSize": 6921,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://cdn-gl.imrworldwide.com",
+              "entity": "Nielsen NetRatings SiteCensus",
+              "networkRequestTime": 6867.040999978781,
+              "transferSize": 6924,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://code.piano.io",
+              "entity": "piano.io",
+              "networkRequestTime": 5212.010999947786,
+              "transferSize": 157994,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://www.google-analytics.com",
+              "entity": "Google Analytics",
+              "networkRequestTime": 4829.565999954939,
+              "transferSize": 794,
+              "resourceType": "Fetch"
+            },
+            {
+              "url": "https://fonts.gstatic.com",
+              "entity": "Google Fonts",
+              "networkRequestTime": 4168.872999936342,
+              "transferSize": 47363,
+              "resourceType": "Font"
+            },
+            {
+              "url": "https://producer-ovh-node01.intelligence.pubtech.ai:8443",
+              "entity": "pubtech.ai",
+              "networkRequestTime": 4003.8349999785423,
+              "transferSize": 0,
+              "resourceType": "XHR"
+            },
+            {
+              "url": "https://video-provider.pubtech.ai",
+              "entity": "pubtech.ai",
+              "networkRequestTime": 4002.880999982357,
+              "transferSize": 444,
+              "resourceType": "Fetch"
+            },
+            {
+              "url": "https://sb.scorecardresearch.com",
+              "entity": "Scorecard Research",
+              "networkRequestTime": 2571.0099999308586,
+              "transferSize": 8376,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://sb.scorecardresearch.com",
+              "entity": "Scorecard Research",
+              "networkRequestTime": 2507.2279999554157,
+              "transferSize": 359
+            },
+            {
+              "url": "https://experience-eu.piano.io",
+              "entity": "piano.io",
+              "networkRequestTime": 2297.520999968052,
+              "transferSize": 4142,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://www.googletagmanager.com",
+              "entity": "Google Tag Manager",
+              "networkRequestTime": 2168.8279999494553,
+              "transferSize": 178758,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://cdn.confiant-integrations.net",
+              "entity": "confiant-integrations.net",
+              "networkRequestTime": 2062.508999943733,
+              "transferSize": 134618,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://cdn.pbstck.com",
+              "entity": "pbstck.com",
+              "networkRequestTime": 2045.9169999659061,
+              "transferSize": 18288,
+              "resourceType": "XHR"
+            },
+            {
+              "url": "https://imasdk.googleapis.com",
+              "entity": "Other Google APIs/SDKs",
+              "networkRequestTime": 896.42099994421,
+              "transferSize": 158822,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://www.raiplay.it",
+              "entity": "raiplay.it",
+              "networkRequestTime": 895.5819999575615,
+              "transferSize": 49871,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://www.raiplay.it",
+              "entity": "raiplay.it",
+              "networkRequestTime": 592.6139999628067,
+              "transferSize": 4128,
+              "resourceType": "Document"
+            },
+            {
+              "url": "https://imasdk.googleapis.com",
+              "entity": "Other Google APIs/SDKs",
+              "networkRequestTime": 513.430999994278,
+              "transferSize": 160619,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://boot.pbstck.com",
+              "entity": "pbstck.com",
+              "networkRequestTime": 507.6749999821186,
+              "transferSize": 1120,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://cdn.confiant-integrations.net",
+              "entity": "confiant-integrations.net",
+              "networkRequestTime": 507.4889999628067,
+              "transferSize": 28874,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://ads.talkscreativity.com",
+              "entity": "talkscreativity.com",
+              "networkRequestTime": 500.5810000002384,
+              "transferSize": 1988,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://securepubads.g.doubleclick.net",
+              "entity": "Google/Doubleclick Ads",
+              "networkRequestTime": 457.5859999656677,
+              "transferSize": 242940,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://www.googletagmanager.com",
+              "entity": "Google Tag Manager",
+              "networkRequestTime": 399.664999961853,
+              "transferSize": 137966,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://s.adplay.it",
+              "entity": "adplay.it",
+              "networkRequestTime": 399.5639999508858,
+              "transferSize": 425244,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://securepubads.g.doubleclick.net",
+              "entity": "Google/Doubleclick Ads",
+              "networkRequestTime": 211.90299993753433,
+              "transferSize": 41341,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://ads.talkscreativity.com",
+              "entity": "talkscreativity.com",
+              "networkRequestTime": 211.5829999446869,
+              "transferSize": 63661,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://cs.iubenda.com",
+              "entity": "iubenda",
+              "networkRequestTime": 210.91799995303154,
+              "transferSize": 3432,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://www.ansa.it",
+              "entity": "ansa.it",
+              "networkRequestTime": 209.0999999642372,
+              "transferSize": 70788,
+              "resourceType": "Stylesheet"
+            },
+            {
+              "url": "https://cs.iubenda.com",
+              "entity": "iubenda",
+              "networkRequestTime": 208.95199993252754,
+              "transferSize": 2185,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://www.ansa.it",
+              "entity": "ansa.it",
+              "networkRequestTime": 1.9169999659061432,
+              "transferSize": 132187,
+              "resourceType": "Document"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

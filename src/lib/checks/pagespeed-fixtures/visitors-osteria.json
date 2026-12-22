@@ -1,0 +1,153 @@
+{
+  "lighthouseResult": {
+    "lighthouseVersion": "13.9.0",
+    "entities": [
+      {
+        "name": "osteriafrancescana.it",
+        "isFirstParty": true,
+        "isUnrecognized": true,
+        "origins": [
+          "https://www.osteriafrancescana.it",
+          "https://osteriafrancescana.it"
+        ]
+      },
+      {
+        "name": "Google Tag Manager",
+        "category": "tag-manager",
+        "origins": [
+          "https://www.googletagmanager.com"
+        ]
+      },
+      {
+        "name": "Google Fonts",
+        "category": "cdn",
+        "origins": [
+          "https://fonts.googleapis.com"
+        ]
+      },
+      {
+        "name": "Cookie-Script.com",
+        "category": "utility",
+        "origins": [
+          "https://cdn.cookie-script.com"
+        ]
+      },
+      {
+        "name": "Facebook",
+        "category": "social",
+        "origins": [
+          "https://connect.facebook.net",
+          "https://www.facebook.com"
+        ]
+      },
+      {
+        "name": "Google Analytics",
+        "category": "analytics",
+        "origins": [
+          "https://www.google-analytics.com"
+        ]
+      }
+    ],
+    "audits": {
+      "third-parties-insight": {
+        "details": {
+          "items": [
+            {
+              "entity": "Google Tag Manager",
+              "transferSize": 313324,
+              "mainThreadTime": 291.09
+            },
+            {
+              "entity": "Facebook",
+              "transferSize": 240418,
+              "mainThreadTime": 249.848
+            },
+            {
+              "entity": "Cookie-Script.com",
+              "transferSize": 31317,
+              "mainThreadTime": 39.494
+            },
+            {
+              "entity": "Google Fonts",
+              "transferSize": 1296,
+              "mainThreadTime": 0.139
+            },
+            {
+              "entity": "Google Analytics",
+              "transferSize": 804,
+              "mainThreadTime": 0
+            }
+          ]
+        }
+      },
+      "network-requests": {
+        "details": {
+          "items": [
+            {
+              "url": "https://www.google-analytics.com",
+              "entity": "Google Analytics",
+              "networkRequestTime": 1313.682999998331,
+              "transferSize": 804,
+              "resourceType": "Fetch"
+            },
+            {
+              "url": "https://connect.facebook.net",
+              "entity": "Facebook",
+              "networkRequestTime": 1136.0740000009537,
+              "transferSize": 134532,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://connect.facebook.net",
+              "entity": "Facebook",
+              "networkRequestTime": 792.4480000138283,
+              "transferSize": 105886,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://www.googletagmanager.com",
+              "entity": "Google Tag Manager",
+              "networkRequestTime": 788.3869999945164,
+              "transferSize": 186322,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://cdn.cookie-script.com",
+              "entity": "Cookie-Script.com",
+              "networkRequestTime": 778.3310000002384,
+              "transferSize": 31317,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://www.googletagmanager.com",
+              "entity": "Google Tag Manager",
+              "networkRequestTime": 271.2310000061989,
+              "transferSize": 127002,
+              "resourceType": "Script"
+            },
+            {
+              "url": "https://fonts.googleapis.com",
+              "entity": "Google Fonts",
+              "networkRequestTime": 214.05599999427795,
+              "transferSize": 1296,
+              "resourceType": "Stylesheet"
+            },
+            {
+              "url": "https://osteriafrancescana.it",
+              "entity": "osteriafrancescana.it",
+              "networkRequestTime": 72.99399998784065,
+              "transferSize": 23921,
+              "resourceType": "Document"
+            },
+            {
+              "url": "https://www.osteriafrancescana.it",
+              "entity": "osteriafrancescana.it",
+              "networkRequestTime": 1.9009999930858612,
+              "transferSize": 316
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -33,6 +33,12 @@ export const PAGESPEED_SUMMARY = {
   accessibility: 88,
   data: "lab",
   frames: [500, 1000, 1500].map((timing) => ({ timing, data: PIXEL })),
+  // "Chi entra" (M9): a long unknown name too, for the 320 px screen.
+  visitors: [
+    { name: "Google Fonts", category: "cdn", hosts: ["fonts.googleapis.com", "fonts.gstatic.com"], arrival: 214, bytes: 86200 },
+    { name: "iubenda", category: "utility", hosts: ["cdn.iubenda.com"], arrival: 778, bytes: 64100 },
+    { name: "un-servizio-dal-nome-molto-lungo-che-non-va-a-capo.example", category: null, hosts: ["cdn.un-servizio-dal-nome-molto-lungo-che-non-va-a-capo.example"], arrival: 12400, bytes: 1734000 },
+  ],
 };
 
 /** The shape of the page as the first phase saves it (outline.ts). */

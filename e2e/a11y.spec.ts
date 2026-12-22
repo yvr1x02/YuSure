@@ -25,6 +25,15 @@ for (const path of pages) {
   });
 }
 
+test("a report with the cards of Chi entra open has no WCAG 2.2 AA violations", async ({ page }) => {
+  await page.goto(`/report/${FRESH_REPORT_ID}`);
+  const cards = page.getByRole("region", { name: "Chi entra" }).locator("summary");
+  for (const card of await cards.all()) await card.click();
+  await settle(page);
+  const { violations } = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+  expect(violations).toEqual([]);
+});
+
 test("/ with an error message has no WCAG 2.2 AA violations", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Indirizzo del sito").fill("localhost");
