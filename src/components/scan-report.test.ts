@@ -7,7 +7,9 @@ import { evaluatePageSpeed, type PageSpeedResponse } from "@/lib/checks/pagespee
 import labOnly from "@/lib/checks/pagespeed-fixtures/anime-tracker-lab.json";
 import pageField from "@/lib/checks/pagespeed-fixtures/w3-org-field.json";
 import originField from "@/lib/checks/pagespeed-fixtures/wai-demo-origin-field.json";
+import osteria from "@/lib/checks/pagespeed-fixtures/visitors-osteria.json";
 import type { ScanReport as Report } from "@/lib/checks/scan";
+import { visitorsOf, type Visitor } from "@/lib/checks/visitors";
 import { scoresOf } from "@/lib/checks/score";
 
 import { changedFrames, ScanReport } from "./scan-report";
@@ -298,6 +300,52 @@ describe("ScanReport with PageSpeed (M5)", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual(expect.arrayContaining(["check-opportunity-cache-insight", "check-opportunity-unminified-css"]));
     expect(text).toContain("Minimizza CSS");
+  });
+});
+
+describe("Chi entra (M9)", () => {
+  const restaurant = visitorsOf(osteria.lighthouseResult.entities, osteria.lighthouseResult.audits)!;
+  const summary = { performance: 90, accessibility: 90, data: "lab" as const };
+  const section = (props: object) => {
+    const markup = renderToStaticMarkup(createElement(ScanReport, { report, scores: scoresOf(report.results), ...props }));
+    const start = markup.indexOf('aria-labelledby="section-visitors"');
+    const own = start === -1 ? "" : markup.slice(start, markup.indexOf("Un progetto di"));
+    return { own, text: own.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ") };
+  };
+  const withVisitors = (visitors: Visitor[]) => section({ pagespeed: { ...summary, visitors } });
+
+  it("lists who came in, in order, each with its card, and no outcome or chapter number", () => {
+    const { own, text } = withVisitors(restaurant);
+    expect(text).toContain("5 servizi di altre aziende, prima di qualsiasi clic.");
+    expect([...own.matchAll(/wrap-anywhere">([^<]+)</g)].map((m) => m[1])).toEqual(["Google Fonts", "Google Tag Manager", "Cookie-Script", "Facebook", "Google Analytics"]);
+    for (const part of ["0,2 s", "313 kB", "connect.facebook.net", "Portiere", "Qualcuno legge davvero queste statistiche?"]) expect(text).toContain(part);
+    expect(text).not.toMatch(/Problema|Attenzione|GDPR|\{\w+\}/);
+    expect(own).not.toContain("status-");
+  });
+
+  it("one, none, too many, or without times: each says so", () => {
+    expect(withVisitors(restaurant.slice(0, 1)).text).toContain("1 servizio di un'altra azienda");
+    expect(withVisitors([]).text).toContain("Nessun servizio di altre aziende");
+    expect(withVisitors(Array.from({ length: 40 }, () => restaurant[0])).text).toContain("Almeno 40 servizi");
+    expect(withVisitors(restaurant).text).not.toContain("Questa volta Google");
+    expect(withVisitors([{ ...restaurant[0], arrival: null }]).text).toContain("Questa volta Google non ha dato tutti gli orari");
+  });
+
+  it("escapes names, which come from outside", () => {
+    expect(withVisitors([{ ...restaurant[0], name: "<img src=x>" }]).own).not.toContain("<img");
+  });
+
+  it("while waiting says so; when PageSpeed failed gives the reason, never an empty list", () => {
+    expect(section({ pending: true }).text).toContain("tra poco si vede chi arriva");
+    const failed = evaluatePageSpeed({});
+    const { text } = section({ report: { ...report, results: [...report.results, ...failed.results] }, pagespeed: failed.summary });
+    expect(text).toContain("Non verificato. Non è stato possibile vedere chi entra.");
+    expect(text).not.toContain("Nessun servizio");
+  });
+
+  it("is absent on reports made before M9", () => {
+    expect(section({ pagespeed: summary }).own).toBe("");
+    expect(section({}).own).toBe("");
   });
 });
 

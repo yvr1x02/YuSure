@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { BreakableUrl } from "@/components/breakable-url";
 import { FixHelp } from "@/components/fix-help";
 import { PageSkeleton } from "@/components/page-outline";
+import { Visitors } from "@/components/visitors";
 import { WaitingPanel } from "@/components/waiting-panel";
 
 import {
@@ -133,6 +134,12 @@ export function ScanReport({
           {section === "security" && pending && <PendingPerformance report={report} />}
         </Fragment>
       ))}
+      <Visitors
+        visitors={pagespeed?.visitors}
+        pending={pending}
+        // PageSpeed failed: said openly, an empty section would read as good news. Older reports have no section.
+        failure={pagespeed?.performance === null ? report.results.find((r) => r.id === "lcp")?.reason : undefined}
+      />
       {/* A neutral signature, no invitation to propose work (ADR-0003, Vercel Hobby). */}
       <p className="mt-8 border-t border-edge-subtle pt-6 text-sm text-ink-subtle">
         <a href={REPORT_TEXTS.signatureUrl} className="underline-offset-4 hover:text-ink hover:underline">

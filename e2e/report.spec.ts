@@ -37,6 +37,17 @@ test("a report of today's catalog has the SEO and accessibility sections", async
   await expect(page.getByText("versione precedente dei controlli")).toHaveCount(0);
 });
 
+test("Chi entra lists the services in order and opens a card from the keyboard", async ({ page }) => {
+  await page.goto(`/report/${FRESH_REPORT_ID}`);
+  const section = page.getByRole("region", { name: "Chi entra" });
+  await expect(section.getByText("3 servizi di altre aziende, prima di qualsiasi clic.")).toBeVisible();
+  await expect(section.getByRole("listitem").first()).toContainText("Google Fonts");
+  const card = section.getByRole("listitem").filter({ hasText: "iubenda" });
+  await expect(card.getByText("cdn.iubenda.com")).toBeHidden();
+  await card.locator("summary").press("Enter");
+  await expect(card.getByText("cdn.iubenda.com")).toBeVisible();
+});
+
 test("a report of an older catalog says so and shows only what it has", async ({ page }) => {
   await page.goto(`/report/${OLD_REPORT_ID}`);
   await expect(page.getByText("versione precedente dei controlli")).toBeVisible();

@@ -5,6 +5,8 @@ import type { CheckResult } from "./result";
 import labOnly from "./pagespeed-fixtures/anime-tracker-lab.json";
 import pageField from "./pagespeed-fixtures/w3-org-field.json";
 import originField from "./pagespeed-fixtures/wai-demo-origin-field.json";
+import osteria from "./pagespeed-fixtures/visitors-osteria.json";
+import { scoresOf } from "./score";
 
 // Fixtures: real responses of 2026-11-30 (mobile, Lighthouse 13.6.0), trimmed to the fields YuSure reads.
 const byId = (response: PageSpeedResponse) => {
@@ -52,6 +54,20 @@ describe("evaluatePageSpeed", () => {
     expect(get("cls")).toMatchObject([{ outcome: "ok" }]);
     expect(get("inp")).toMatchObject([{ outcome: "unverified", reason: "no_field_data" }]);
     expect(get("tbt")).toMatchObject([{ outcome: "ok", values: { value: "5 ms" } }]);
+  });
+
+  it("adds who came in to the summary, without touching results and scores (M9)", () => {
+    const { entities, audits } = osteria.lighthouseResult;
+    const base: PageSpeedResponse = labOnly;
+    const without = evaluatePageSpeed(base);
+    const withVisitors = evaluatePageSpeed({
+      ...base,
+      lighthouseResult: { ...base.lighthouseResult, entities, audits: { ...base.lighthouseResult?.audits, ...(audits as object) } },
+    });
+    expect(without.summary.visitors).toBeUndefined();
+    expect(withVisitors.summary.visitors).toHaveLength(5);
+    expect(withVisitors.results).toEqual(without.results);
+    expect(scoresOf(withVisitors.results, withVisitors.summary)).toEqual(scoresOf(without.results, without.summary));
   });
 
   it("does not mix field and lab times when CrUX lacks one of the three", () => {

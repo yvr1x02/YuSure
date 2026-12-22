@@ -6,7 +6,7 @@ Si lavora su **una milestone alla volta**: quella segnata come attiva. Ogni mile
 - ogni nuova pagina entra nel controllo di accessibilità con axe (WCAG 2.2 AA) nello stesso commit che la aggiunge;
 - ogni controllo nuovo ha test unitari sui casi ok, attenzione, problema e non verificato.
 
-**Milestone attiva:** M8. La v1 è completa (M7 chiusa il 2026-12-03); il resto del seguito è in "Dopo la v1".
+**Milestone attiva:** M9. La v1 è completa (M7 chiusa il 2026-12-03); di M8 restano le verifiche dopo il merge. Il resto del seguito è in "Dopo la v1".
 
 ## M0 — Fondamenta (completata il 2026-11-25)
 
@@ -264,6 +264,31 @@ Fatto quando:
 - e2e (copia dei due testi con il link del report, download con il nome del file; axe e 320 px sul report completo già coperti da `a11y.spec.ts` e `narrow.spec.ts`) non eseguiti qui: il browser di Playwright non si scarica da questo ambiente. Si verificano con la CI della PR.
 
 **Da verificare dopo il merge di M8:** il deploy di produzione; su un report reale i pulsanti copiano e scaricano; il prompt incollato in un assistente AI porta a una risposta sensata, che chiede prima la piattaforma quando serve.
+
+## M9 — Chi entra
+
+Deciso il 2026-12-22 (ADR-0005): far vedere al titolare quali servizi di altre aziende partono quando qualcuno apre il suo sito. Il sito è una casa: ogni servizio arriva alla porta nell'ordine reale e va nella stanza del suo mestiere. È un'informazione, non un controllo: niente esito e nessun effetto sul punteggio.
+
+Decisioni:
+- la casa isometrica con i visitatori è l'illustrazione della sezione, in **pixel art**: una casetta di notte, un personaggio per ogni famiglia di servizi, con i vestiti e l'oggetto del suo mestiere. Disegni di YuSure, nessuna libreria. L'elenco è il contenuto e funziona senza JavaScript;
+- la casa si apre ferma, con tutti dentro; gli arrivi si rivedono solo premendo un pulsante, con pausa (WCAG 2.2.2);
+- le figure camminano, come eccezione alle regole di movimento di `docs/DESIGN.md` limitata a questa sezione. Con movimento ridotto compaiono al loro posto.
+
+**Prima parte: dati, elenco e schede**
+- `visitors.ts` legge la risposta di PageSpeed; salvataggio con il report; sezione "Chi entra"; "Come funziona" aggiornata. *Fatto.*
+- Test unitari su tre risposte vere, campi mancanti o ostili, privacy dei domini, punteggi identici con e senza visitatori; e2e su elenco, tastiera, axe e 320 px. *Fatto.*
+
+**Seconda parte: la casa**
+- Casa ferma come immagine leggera, visibile anche senza JavaScript; poi il replay su `<canvas>` con pulsante, pausa e cursore del tempo. Scegliere una figura apre la sua scheda.
+- `docs/DESIGN.md`: la pixel art, la sua palette (fuori da Carbone, solo dentro il disegno e senza significato di esito) e l'eccezione sul movimento.
+- Replay fluido con la CPU rallentata 4×.
+
+**Verifiche del 2026-12-22 sulla prima parte (branch `m9`):** su una copia del repository in Linux, lint e typecheck puliti; Vitest 720 su 720, database compreso; build riuscita; e2e 45 su 45 con Chrome 159.
+
+**Da verificare dopo il merge della prima parte:**
+- una scansione nuova in produzione mostra "Chi entra", e una di YuSure dice che non entra nessuno;
+- YuSure analizzato con YuSure non perde punti in Performance;
+- su cinque siti veri l'elenco confrontato con la scheda Rete del browser, con le differenze spiegate.
 
 ## Dopo la v1
 

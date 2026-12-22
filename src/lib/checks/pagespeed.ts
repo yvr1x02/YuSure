@@ -1,5 +1,6 @@
 import { CHECKS, type Outcome, type ReasonCode } from "./catalog";
 import type { CheckResult } from "./result";
+import { visitorsOf, type Visitor } from "./visitors";
 
 /*
  * SPEC, "Performance" and "Accessibilità" (decided in M5). The response of PageSpeed Insights v5
@@ -26,6 +27,7 @@ export type PageSpeedResponse = {
   lighthouseResult?: {
     lighthouseVersion?: unknown;
     runtimeError?: { code?: unknown };
+    entities?: unknown;
     categories?: { performance?: Category; accessibility?: Category };
     audits?: Record<string, Audit | undefined>;
   };
@@ -39,6 +41,8 @@ export type PageSpeedSummary = {
   data?: "field" | "origin" | "lab";
   /** Lighthouse's frames of the load (screenshot-thumbnails), for the arrival on the report (M6). */
   frames?: Frame[];
+  /** "Chi entra" (M9); absent on older reports and when Lighthouse did not say. */
+  visitors?: Visitor[];
 };
 
 /** A JPEG of the page `timing` ms after the load started. */
@@ -130,6 +134,7 @@ export function evaluatePageSpeed(response: PageSpeedResponse): PageSpeedEvaluat
   const field = fieldTimes(response.loadingExperience);
   const times = field ? fieldResults(field) : labResults(audits);
   const filmstrip = frames(audits);
+  const visitors = visitorsOf(lighthouse.entities, audits);
 
   return {
     results: [...times, ...opportunities(lighthouse.categories?.performance, audits), ...accessibilityResults(lighthouse.categories?.accessibility, audits)],
@@ -139,6 +144,7 @@ export function evaluatePageSpeed(response: PageSpeedResponse): PageSpeedEvaluat
       accessibility: categoryScore(lighthouse.categories?.accessibility),
       data: field ? (field.origin ? "origin" : "field") : "lab",
       ...(filmstrip.length > 0 && { frames: filmstrip }),
+      ...(visitors && { visitors }),
     },
   };
 }

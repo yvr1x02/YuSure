@@ -13,6 +13,11 @@ describe("Come funziona", () => {
     expect(text).not.toContain("in arrivo");
   });
 
+  it("explains Chi entra and what of it is saved (M9)", () => {
+    expect(text).toContain("Chi entra elenca i servizi di altre aziende");
+    expect(text).toContain("mai gli indirizzi completi");
+  });
+
   it("no longer says scans are coming", () => {
     expect(text).not.toContain("in costruzione");
   });
