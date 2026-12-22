@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-import { ERROR_PAGE_REPORT_ID, FRESH_REPORT_ID, INTERRUPTED_REPORT_ID } from "./fixtures";
+import { AFTER_REPORT_ID, ERROR_PAGE_REPORT_ID, FRESH_REPORT_ID, INTERRUPTED_REPORT_ID } from "./fixtures";
 
 // The narrowest phone YuSure supports (M7): nothing may scroll sideways, and the form stays usable.
-const pages = ["/", "/come-funziona", `/report/${FRESH_REPORT_ID}`, `/report/${INTERRUPTED_REPORT_ID}`, `/report/${ERROR_PAGE_REPORT_ID}`, "/report/sconosciuto"];
+const pages = ["/", "/come-funziona", `/report/${FRESH_REPORT_ID}`, `/report/${INTERRUPTED_REPORT_ID}`, `/report/${ERROR_PAGE_REPORT_ID}`, `/report/${AFTER_REPORT_ID}`, "/report/sconosciuto"];
 
 test.use({ viewport: { width: 320, height: 640 } });
 

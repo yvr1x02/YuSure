@@ -39,6 +39,7 @@ Pubblico del report: prima il titolare, poi lo sviluppatore. Ogni risultato ha u
 - Se la pagina risponde con un errore (4xx o 5xx), i controlli e Lighthouse la analizzano lo stesso, perché è ciò che vede chi apre quell'indirizzo, ma in testa al report c'è un avviso: "Questa pagina risponde con errore {status}: stai analizzando la pagina di errore del sito, non un contenuto. Controlla l'indirizzo." (deciso in M5).
 - Pulsante "Copia link" del report e "Rifai la scansione" (soggetto alla cache di 24 ore).
 - Sotto "Cosa fare", a report completo e con qualcosa da sistemare: "Copia le istruzioni per chi gestisce il sito" (anche da scaricare) e "Copia un prompt per un assistente AI", calcolati dal catalogo (M8).
+- Dopo "Cosa fare", se la stessa pagina ha già una scansione completa, **"Dall'ultima volta"**: punteggi e controlli migliorati o peggiorati, servizi nuovi e servizi non più visti (M10, ADR-0006).
 - Dopo le quattro sezioni, senza numero né punteggio, **"Chi entra"**: i servizi di altre aziende che la pagina chiama, in ordine di arrivo, ognuno con una scheda che dice cosa fa e cosa chiedere a chi gestisce il sito (M9, ADR-0005). Sopra l'elenco la casa in pixel art con gli ospiti, il replay degli arrivi su richiesta e lo zoom sulle stanze (`docs/DESIGN.md`, "La casa"). L'anteprima del link di un report mostra la sua casa.
 - In fondo, discreta, una firma neutra: "Un progetto di Yuri Impellizzeri", con link al portfolio. Nessun invito a proporre lavori finché YuSure è sul piano Hobby di Vercel (ADR-0003).
 
@@ -159,6 +160,6 @@ Decise in M4. Una pagina con un contenitore dell'app vuoto (`#root`, `#app`, `#_
 
 - Inglese.
 - PDF del report.
-- Account, storico delle proprie scansioni, confronto nel tempo.
+- Account e storico delle proprie scansioni. Il confronto con la scansione precedente è arrivato con M10.
 - Analisi di più pagine dello stesso sito.
 - Qualsiasi controllo attivo (ADR-0002).

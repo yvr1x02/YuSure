@@ -10,7 +10,7 @@ import type { VisitorFamily } from "@/lib/checks/catalog";
 export const WIDTH = 368;
 export const HEIGHT = 250;
 /** In the picture's address, which browsers keep for a year: raise it when the drawing changes. */
-export const HOUSE_VERSION = 1;
+export const HOUSE_VERSION = 2;
 
 const TILE_WIDTH = 14;
 const TILE_HEIGHT = 7;
@@ -45,6 +45,9 @@ const PLACES: Record<Room, readonly Point[]> = {
   hall: [[5.9, 6.6], [7.5, 6.4], [8.7, 7.5], [7.2, 8.1], [8.8, 6], [8.7, 9]],
 };
 
+/** On the grass in front of the house, away from the path and the bushes. */
+const GARDEN: readonly Point[] = [[9.6, 11.3], [4.5, 11.4], [11.4, 8.6], [11.4, 6.2], [0.4, 11.4]];
+
 /** From the garden through the front door, then the gaps between the rooms. */
 const STREET: Point = [7.5, 11.9];
 const DOOR: Point = [7.5, 10];
@@ -56,7 +59,13 @@ const WAY: Record<Room, readonly Point[]> = {
 };
 
 /** What the house needs to know of a visitor. */
-export type Guest = { family: VisitorFamily; arrival: number | null; bytes: number | null };
+export type Guest = {
+  family: VisitorFamily;
+  arrival: number | null;
+  bytes: number | null;
+  /** Not there at the previous scan (M10). */
+  isNew?: boolean;
+};
 
 /** 0 nothing, 1 suitcase, 2 trunk, 3 trolley: how much the service downloaded. */
 export type Luggage = 0 | 1 | 2 | 3;
@@ -69,13 +78,18 @@ export type Figure = {
   family: VisitorFamily;
   room: Room;
   luggage: Luggage;
+  isNew: boolean;
   path: readonly Point[];
   /** When it sets off, in milliseconds of the replay. */
   start: number;
 };
 
+/** Someone who was there at the previous scan and is not any more, seen from behind in the garden. */
+export type Leaver = { family: VisitorFamily; spot: Point };
+
 export type Stay = {
   figures: Figure[];
+  leavers: Leaver[];
   /** Length of the replay in milliseconds; 0 when there is none (nobody, or no arrival times). */
   duration: number;
 };
@@ -86,19 +100,20 @@ const GAP_MS = 420;
 const REPLAY_SPEED = 0.8;
 
 /** Who stands where. Visitors come in order of arrival; those with no place left are only in the list. */
-export function settle(guests: readonly Guest[]): Stay {
+export function settle(guests: readonly Guest[], left: readonly VisitorFamily[] = []): Stay {
   const taken = new Map<Room, number>();
   let previous = -GAP_MS;
-  const figures = guests.flatMap(({ family, arrival, bytes }, index): Figure[] => {
+  const figures = guests.flatMap(({ family, arrival, bytes, isNew = false }, index): Figure[] => {
     const room = ROOM_OF[family];
     const place = taken.get(room) ?? 0;
     if (place >= PLACES[room].length) return [];
     taken.set(room, place + 1);
     previous = Math.max(previous + GAP_MS, (arrival ?? 0) * REPLAY_SPEED);
-    return [{ index, family, room, luggage: luggageOf(bytes), path: [STREET, DOOR, ...WAY[room], PLACES[room][place]], start: previous }];
+    return [{ index, family, room, luggage: luggageOf(bytes), isNew, path: [STREET, DOOR, ...WAY[room], PLACES[room][place]], start: previous }];
   });
   const timed = figures.length > 0 && guests.every(({ arrival }) => arrival !== null);
-  return { figures, duration: timed ? previous + WALK_MS : 0 };
+  const leavers = left.slice(0, GARDEN.length).map((family, i) => ({ family, spot: GARDEN[i] }));
+  return { figures, leavers, duration: timed ? previous + WALK_MS : 0 };
 }
 
 /** Where a figure is `progress` (0–1) of the way along its path, and the direction it walks in. */

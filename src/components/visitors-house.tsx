@@ -20,8 +20,8 @@ const FULL_VIEW = { x: 0, y: 0 };
  * server; the drawing code loads only when someone asks for the arrivals or picks a visitor.
  * The list under it says the same things in words.
  */
-export function VisitorsHouse({ src, guests, families }: { src: string; guests: HouseGuest[]; families: Families }) {
-  const [stay] = useState(() => settle(guests));
+export function VisitorsHouse({ src, guests, left, families }: { src: string; guests: HouseGuest[]; left: VisitorFamily[]; families: Families }) {
+  const [stay] = useState(() => settle(guests, left));
   const { figures, duration } = stay;
   const [renderer, setRenderer] = useState<Renderer>();
   const [time, setTime] = useState(duration);
@@ -49,9 +49,9 @@ export function VisitorsHouse({ src, guests, families }: { src: string; guests: 
     const context = canvas.current?.getContext("2d");
     if (!renderer || !context) return;
     // At the end everybody is in, also when there is no replay.
-    const frame = renderer.renderHouse(figures, { time: time < duration ? time : undefined, selected, still });
+    const frame = renderer.renderHouse(stay, { time: time < duration ? time : undefined, selected, still });
     context.putImageData(new ImageData(frame.rgba(), WIDTH, HEIGHT), 0, 0);
-  }, [renderer, figures, duration, time, selected, still]);
+  }, [renderer, stay, duration, time, selected, still]);
 
   useEffect(() => {
     if (!running) return;
@@ -92,7 +92,8 @@ export function VisitorsHouse({ src, guests, families }: { src: string; guests: 
   const guest = selected === undefined ? undefined : guests[selected];
   const family = guest && families[guest.family];
   const occupied = ROOMS.filter((name) => figures.some((figure) => figure.room === name));
-  const left = guests.length - figures.length;
+  const outside = guests.length - figures.length;
+  const changed = left.length > 0 || guests.some(({ isNew }) => isNew);
   const alt = guests.length === 0 ? HOUSE_TEXTS.altEmpty : guests.length === 1 ? HOUSE_TEXTS.altOne : fillText(HOUSE_TEXTS.alt, { count: String(figures.length) });
   const size = { width: WIDTH, height: HEIGHT };
 
@@ -188,7 +189,8 @@ export function VisitorsHouse({ src, guests, families }: { src: string; guests: 
           )}
         </div>
       )}
-      {left > 0 && <p className="text-sm text-ink-muted">{fillText(HOUSE_TEXTS.full, { count: String(left) })}</p>}
+      {changed && <p className="max-w-text text-sm text-ink-muted">{HOUSE_TEXTS.guestsChanged}</p>}
+      {outside > 0 && <p className="text-sm text-ink-muted">{fillText(HOUSE_TEXTS.full, { count: String(outside) })}</p>}
     </div>
   );
 }

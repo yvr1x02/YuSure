@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { CATALOG_VERSION } from "@/lib/checks/catalog";
+import type { Comparison } from "@/lib/checks/compare";
 import { evaluatePageSpeed, type PageSpeedResponse } from "@/lib/checks/pagespeed";
 import labOnly from "@/lib/checks/pagespeed-fixtures/anime-tracker-lab.json";
 import pageField from "@/lib/checks/pagespeed-fixtures/w3-org-field.json";
@@ -360,6 +361,45 @@ describe("Chi entra (M9)", () => {
   it("is absent on reports made before M9", () => {
     expect(section({ pagespeed: summary }).own).toBe("");
     expect(section({}).own).toBe("");
+  });
+});
+
+describe("Dall'ultima volta (M10)", () => {
+  const comparison: Comparison = {
+    since: "2026-12-03T10:41:00.000Z",
+    total: { before: 72, after: 80 },
+    sections: [{ section: "security", before: 60, after: 81 }],
+    better: [{ id: "https", outcome: "ok", found: [] }],
+    worse: [{ id: "httpRedirect", outcome: "problem", found: [] }],
+    visitors: { arrived: ["pbstck.com"], left: [{ name: "Hotjar", category: "analytics", hosts: ["hotjar.com"], arrival: 1, bytes: 1 }] },
+  };
+  const visitors: Visitor[] = [{ name: "pbstck.com", category: null, hosts: ["cdn.pbstck.com"], arrival: 10, bytes: 1 }];
+  const show = (props: object) => {
+    const markup = renderToStaticMarkup(
+      createElement(ScanReport, { report, scores: scoresOf(report.results), pagespeed: { performance: 90, accessibility: 90, data: "lab", visitors }, ...props }),
+    );
+    return { markup, text: markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ") };
+  };
+
+  it("tells what changed in words, not only with colours and arrows", () => {
+    const { markup, text } = show({ comparison });
+    expect(text).toContain("Cosa è cambiato rispetto alla scansione del 3 dicembre 2026.");
+    expect(text).toMatch(/Complessivo prima 72 ↗ adesso 80/);
+    expect(text).toMatch(/Migliorato Il sito/);
+    expect(text).toContain("Peggiorato");
+    expect(markup).toContain('href="#check-httpRedirect"');
+    expect(text).toContain("Nuovi in casa: Pubstack.");
+    expect(text).toContain("Non si sono più visti: Hotjar.");
+    // The same new guest is marked in the list.
+    expect(text).toContain("Pubblicitario Nuovo");
+    expect(text).not.toMatch(/\{\w+\}/);
+  });
+
+  it("says so when nothing changed, and is absent without a previous scan", () => {
+    const same = show({ comparison: { since: comparison.since, sections: [], better: [], worse: [], visitors: { arrived: [], left: [] } } }).text;
+    expect(same).toContain("Nessun cambiamento rispetto alla scansione del 3 dicembre 2026.");
+    expect(same).not.toContain("Migliorato");
+    expect(show({}).text).not.toContain("Dall'ultima volta");
   });
 });
 

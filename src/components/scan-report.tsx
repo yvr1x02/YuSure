@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 
 import { BreakableUrl } from "@/components/breakable-url";
+import { Comparison } from "@/components/comparison";
 import { FixHelp } from "@/components/fix-help";
 import { PageSkeleton } from "@/components/page-outline";
 import { Visitors } from "@/components/visitors";
@@ -26,11 +27,13 @@ import {
   type Outcome,
   type Section,
 } from "@/lib/checks/catalog";
+import type { Comparison as Changes } from "@/lib/checks/compare";
 import { buildFixHelp, type FixHelp as FixHelpTexts } from "@/lib/checks/fix-guide";
 import type { Frame, PageSpeedSummary } from "@/lib/checks/pagespeed";
 import type { CheckResult } from "@/lib/checks/result";
 import type { ScanReport as Report } from "@/lib/checks/scan";
 import { summarize, type Summary } from "@/lib/checks/summary";
+import { describeVisitor } from "@/lib/checks/visitors";
 import { explanationOf, headlineOf } from "@/lib/checks/texts";
 import {
   isRecommended,
@@ -65,6 +68,7 @@ export function ScanReport({
   pending = false,
   actions,
   houseSrc,
+  comparison,
 }: {
   report: Report;
   scores: Scores;
@@ -77,6 +81,8 @@ export function ScanReport({
   actions?: ReactNode;
   /** The picture of "Chi entra" for this report. */
   houseSrc?: string;
+  /** With the previous scan of the same page, when there is one (M10). */
+  comparison?: Changes;
 }) {
   const url = new URL(report.url);
   // Weights add up to 100 inside each section: across sections, the section's own weight counts too.
@@ -124,6 +130,12 @@ export function ScanReport({
         )}
         fixHelp={buildFixHelp(report, scores, pending)}
       />
+      {comparison && (
+        <Comparison
+          comparison={comparison}
+          arrivedLabels={(pagespeed?.visitors ?? []).filter(({ name }) => comparison.visitors?.arrived.includes(name)).map((visitor) => describeVisitor(visitor).label)}
+        />
+      )}
       <SectionCards sections={sections} pending={pending} />
       {sections.map(({ section, score, results }) => (
         <Fragment key={section}>
@@ -141,6 +153,7 @@ export function ScanReport({
         visitors={pagespeed?.visitors}
         pending={pending}
         houseSrc={houseSrc}
+        changes={comparison?.visitors}
         // PageSpeed failed: said openly, an empty section would read as good news. Older reports have no section.
         failure={pagespeed?.performance === null ? report.results.find((r) => r.id === "lcp")?.reason : undefined}
       />

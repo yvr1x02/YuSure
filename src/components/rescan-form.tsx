@@ -4,13 +4,13 @@ import { useActionState } from "react";
 
 import { scan, type ScanState } from "@/app/actions";
 import { waveFrom } from "@/components/scan-form";
-import { REPORT_TEXTS } from "@/lib/checks/catalog";
+import { COMPARISON_TEXTS, REPORT_TEXTS } from "@/lib/checks/catalog";
 
 /** "Rifai la scansione": the same action as the Home form, so the cache and the limits apply too. */
-export function RescanForm({ address }: { address: string }) {
+export function RescanForm({ address, comparable }: { address: string; /** This report will be what the new one is compared with (M10). */ comparable: boolean }) {
   const [state, formAction, pending] = useActionState<ScanState, FormData>(scan, { status: "idle", address });
 
-  let message = "";
+  let message = comparable ? COMPARISON_TEXTS.rescan : "";
   if (pending) message = REPORT_TEXTS.rescanPending;
   else if (state.status === "error") message = state.message;
 

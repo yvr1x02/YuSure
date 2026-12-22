@@ -1,5 +1,6 @@
-import { ERROR_MESSAGES, fillText, OUTCOME_LABELS, VISITOR_FAMILIES, VISITOR_TEXTS, type ReasonCode, type VisitorFamily } from "@/lib/checks/catalog";
+import { COMPARISON_TEXTS, ERROR_MESSAGES, fillText, OUTCOME_LABELS, VISITOR_FAMILIES, VISITOR_TEXTS, type ReasonCode, type VisitorFamily } from "@/lib/checks/catalog";
 import { VisitorsHouse, type Families } from "@/components/visitors-house";
+import type { Comparison } from "@/lib/checks/compare";
 import { describeVisitor, MAX_VISITORS, type Visitor } from "@/lib/checks/visitors";
 import { person, STANDING } from "@/lib/house/people";
 import { toDataUri } from "@/lib/house/png";
@@ -17,12 +18,15 @@ export function Visitors({
   pending,
   failure,
   houseSrc,
+  changes,
 }: {
   visitors?: Visitor[];
   pending: boolean;
   failure?: ReasonCode;
   /** The picture of the house, made for this report (casa.png). */
   houseSrc?: string;
+  /** Since the previous scan (M10). */
+  changes?: Comparison["visitors"];
 }) {
   if (!visitors && !pending && !failure) return null;
   return (
@@ -32,7 +36,7 @@ export function Visitors({
       </h2>
       <p className="max-w-text text-ink-muted">{VISITOR_TEXTS.intro}</p>
       {visitors ? (
-        <VisitorList visitors={visitors} houseSrc={houseSrc} />
+        <VisitorList visitors={visitors} houseSrc={houseSrc} changes={changes} />
       ) : pending ? (
         <p>{VISITOR_TEXTS.pending}</p>
       ) : (
@@ -52,9 +56,10 @@ export function countText(length: number): string {
   return fillText(text, { count: String(length) });
 }
 
-function VisitorList({ visitors, houseSrc }: { visitors: Visitor[]; houseSrc?: string }) {
+function VisitorList({ visitors, houseSrc, changes }: { visitors: Visitor[]; houseSrc?: string; changes?: Comparison["visitors"] }) {
   const { length } = visitors;
-  const described = visitors.map((visitor) => ({ visitor, ...describeVisitor(visitor) }));
+  const arrived = new Set(changes?.arrived);
+  const described = visitors.map((visitor) => ({ visitor, isNew: arrived.has(visitor.name), ...describeVisitor(visitor) }));
   const families: Families = Object.fromEntries(
     described.map(({ family }) => {
       const { label, does } = VISITOR_FAMILIES[family];
@@ -68,14 +73,23 @@ function VisitorList({ visitors, houseSrc }: { visitors: Visitor[]; houseSrc?: s
       {houseSrc && (
         <VisitorsHouse
           src={houseSrc}
-          guests={described.map(({ visitor: { arrival, bytes }, label, family }) => ({ label, family, arrival, bytes }))}
+          guests={described.map(({ visitor: { arrival, bytes }, label, family, isNew }) => ({ label, family, arrival, bytes, isNew }))}
+          left={changes?.left.map((visitor) => describeVisitor(visitor).family) ?? []}
           families={families}
         />
       )}
       {length > 0 && (
         <ol className="mt-2 flex flex-col border-b border-edge-subtle">
-          {described.map(({ visitor, label, family }, index) => (
-            <VisitorItem key={`${index}-${visitor.name}`} visitor={visitor} label={label} family={family} portrait={families[family]!.portrait} position={index + 1} />
+          {described.map(({ visitor, label, family, isNew }, index) => (
+            <VisitorItem
+              key={`${index}-${visitor.name}`}
+              visitor={visitor}
+              label={label}
+              family={family}
+              isNew={isNew}
+              portrait={families[family]!.portrait}
+              position={index + 1}
+            />
           ))}
         </ol>
       )}
@@ -98,12 +112,14 @@ function VisitorItem({
   visitor,
   label,
   family,
+  isNew,
   portrait,
   position,
 }: {
   visitor: Visitor;
   label: string;
   family: VisitorFamily;
+  isNew: boolean;
   portrait: string;
   position: number;
 }) {
@@ -120,6 +136,7 @@ function VisitorItem({
           <span className="flex flex-wrap items-baseline gap-x-3">
             <span className="font-medium wrap-anywhere">{label}</span>
             <span className="text-sm text-ink-muted">{texts.label}</span>
+            {isNew && <span className="rounded-md border border-edge px-2 text-xs">{COMPARISON_TEXTS.isNew}</span>}
           </span>
           {visitor.arrival !== null && (
             <span className="font-mono text-sm text-ink-muted tabular-nums">

@@ -21,7 +21,7 @@ export default async function ReportImage({ params }: { params: Promise<{ id: st
   const visitors = saved?.pagespeed?.visitors;
   const scene = sky(SCENE.width, SCENE.height, SCENE.moon);
   // Without the data no house: empty, it would say that nobody came in.
-  if (visitors) drawHouse(scene, settleVisitors(visitors).figures, {}, SCENE.house.x, SCENE.house.y);
+  if (visitors) drawHouse(scene, settleVisitors(visitors), {}, SCENE.house.x, SCENE.house.y);
   const host = saved ? new URL(saved.report.url).hostname.replace(/^www\./, "") : undefined;
 
   return new ImageResponse(
