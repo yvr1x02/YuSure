@@ -1,6 +1,6 @@
 # YuSure?
 
-**Il tuo sito è in buona salute?** Inserisci un indirizzo e ricevi un report in italiano semplice su sicurezza, velocità, visibilità su Google e accessibilità, con un punteggio, le tre cose da fare per prime e un link da condividere.
+**Il tuo sito è in buona salute?** Inserisci un indirizzo e ricevi un report in italiano semplice su sicurezza, velocità, visibilità su Google e accessibilità, con un punteggio, le tre cose da fare per prime, i servizi di altre aziende che la pagina chiama e un link da condividere.
 
 **In produzione:** [yusure.vercel.app](https://yusure.vercel.app)
 
@@ -8,13 +8,21 @@
 
 ![Un report: punteggio, il riepilogo "Cosa fare" e le prime tre cose da sistemare](docs/screenshots/report.png)
 
+![La sezione "Chi entra": una casa in pixel art di notte, con un personaggio numerato per ogni servizio che la pagina chiama](docs/screenshots/chi-entra.png)
+
 ## Cosa fa
 
 - **Sicurezza:** https, passaggio da http a https, certificato e scadenza, HSTS, contenuti misti, header di sicurezza, cookie, versioni del software esposte.
 - **Velocità:** PageSpeed Insights di Google, con i tempi degli utenti reali quando ci sono (LCP, CLS, INP) e quelli di un telefono simulato quando non ci sono, più i fotogrammi del caricamento.
 - **Visibilità su Google:** noindex, titolo, descrizione, robots.txt, sitemap, lingua, titoli, canonical, anteprime per i social, dati strutturati.
 - **Accessibilità:** testi delle immagini, etichette dei campi, nomi di link e pulsanti, contrasto; i controlli sull'HTML sono corretti da Lighthouse quando lui ha visto la pagina finita.
-- **Cosa fare:** in cima al report, al massimo tre azioni in ordine di importanza, con chi se ne occupa e quanto lavoro serve. È calcolato dai pesi dei controlli, non scritto da un modello.
+- **Cosa fare:** in cima al report, al massimo tre azioni in ordine di importanza, con chi se ne occupa e quanto lavoro serve. È calcolato dai pesi dei controlli, non scritto da un modello. Da lì si copiano le istruzioni per chi gestisce il sito o un prompt per un assistente AI.
+- **Chi entra:** i servizi di altre aziende (statistiche, pubblicità, mappe, video) che partono quando qualcuno apre la pagina, prima di qualsiasi clic. Il sito è una casa in pixel art: ogni servizio arriva alla porta nell'ordine reale e va nella stanza del suo mestiere. Sotto c'è l'elenco, che funziona anche senza JavaScript. È un'informazione: non cambia il punteggio.
+- **Dall'ultima volta:** se la pagina era già stata analizzata, cosa è migliorato, cosa è peggiorato e quali servizi sono nuovi o non si sono più visti.
+
+<img src="docs/screenshots/confronto.png" alt="La sezione &quot;Dall'ultima volta&quot;: punteggio della performance da 40 a 64, un controllo migliorato, uno peggiorato, i servizi nuovi e quelli non più visti" width="600">
+
+Le immagini della casa e del confronto usano dati di prova.
 
 Due regole guidano tutto il progetto:
 - **Solo controlli passivi.** YuSure legge quello che il sito mostra a qualsiasi visitatore: niente ricerca di file nascosti, niente invio di form, niente porte (ADR-0002).
@@ -36,14 +44,14 @@ In più: 5 scansioni nuove all'ora per indirizzo IP e un tetto giornaliero, repo
 
 ## Come è fatto
 
-Next.js (App Router) su Vercel, Postgres su Neon, TypeScript, Tailwind. La scansione avviene in due tempi: i controlli propri rispondono in pochi secondi e il report si apre subito, mentre PageSpeed lavora dopo la risposta (`after()`) e completa il report, che si aggiorna da solo (ADR-0003).
+Next.js (App Router) su Vercel, Postgres su Neon, TypeScript, Tailwind. La scansione avviene in due tempi: i controlli propri rispondono in pochi secondi e il report si apre subito, mentre PageSpeed lavora dopo la risposta (`after()`) e completa il report, che si aggiorna da solo (ADR-0003). La casa di "Chi entra" è disegnata da un piccolo motore di pixel art scritto per YuSure, senza librerie ([`src/lib/house/`](src/lib/house/)): lo stesso codice fa l'immagine sul server, l'anteprima del link e il replay nel browser.
 
 | Documento | Cosa c'è |
 |---|---|
 | [docs/SPEC.md](docs/SPEC.md) | cosa controlla YuSure, con pesi, soglie e testi |
-| [docs/MILESTONES.md](docs/MILESTONES.md) | il piano, M0–M7, con le verifiche di ogni milestone e le prove su siti reali |
-| [docs/DESIGN.md](docs/DESIGN.md) | palette Carbone, tipografia, movimento, lo sfondo a punti, l'attesa |
-| [docs/adr/](docs/adr/) | le decisioni: stack, scansione sicura, report e limiti, cache |
+| [docs/MILESTONES.md](docs/MILESTONES.md) | il piano, M0–M10, con le verifiche di ogni milestone e le prove su siti reali |
+| [docs/DESIGN.md](docs/DESIGN.md) | palette Carbone, tipografia, movimento, lo sfondo a punti, l'attesa, la pixel art |
+| [docs/adr/](docs/adr/) | le decisioni: stack, scansione sicura, report e limiti, cache, "Chi entra", confronto |
 
 ## Sviluppo
 
