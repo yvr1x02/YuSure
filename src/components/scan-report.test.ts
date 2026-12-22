@@ -331,8 +331,22 @@ describe("Chi entra (M9)", () => {
     expect(withVisitors([{ ...restaurant[0], arrival: null }]).text).toContain("Questa volta Google non ha dato tutti gli orari");
   });
 
+  it("shows the house when it has a picture, described in words, and never while waiting", () => {
+    const house = { houseSrc: "/report/x/casa.png" };
+    const full = section({ ...house, pagespeed: { ...summary, visitors: restaurant } });
+    expect(full.own).toContain('src="/report/x/casa.png"');
+    expect(full.own).toContain("con 5 personaggi");
+    expect(full.text).toContain("Guarda gli arrivi");
+    // Nobody: the empty house, with nothing to play or to enlarge.
+    const empty = section({ ...house, pagespeed: { ...summary, visitors: [] } });
+    expect(empty.own).toContain("con un gatto sul tappeto");
+    expect(empty.own).not.toContain("<button");
+    expect(section({ ...house, pagespeed: { ...summary, visitors: [{ ...restaurant[0], arrival: null }] } }).text).not.toContain("Guarda gli arrivi");
+    expect(section({ ...house, pending: true }).own).not.toContain("casa.png");
+  });
+
   it("escapes names, which come from outside", () => {
-    expect(withVisitors([{ ...restaurant[0], name: "<img src=x>" }]).own).not.toContain("<img");
+    expect(withVisitors([{ ...restaurant[0], name: "<img src=x>" }]).own).not.toContain("<img src=x");
   });
 
   it("while waiting says so; when PageSpeed failed gives the reason, never an empty list", () => {

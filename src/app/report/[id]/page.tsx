@@ -9,6 +9,7 @@ import { RefreshWhilePending } from "@/components/refresh-while-pending";
 import { RescanForm } from "@/components/rescan-form";
 import { ScanReport } from "@/components/scan-report";
 import { fillText, REPORT_TEXTS } from "@/lib/checks/catalog";
+import { HOUSE_VERSION } from "@/lib/house/layout";
 import { reportView } from "@/lib/report-view";
 import { findScan } from "@/lib/scans";
 
@@ -55,6 +56,7 @@ async function Report({ params }: Pick<PageProps<"/report/[id]">, "params">) {
         pagespeed={saved.pagespeed}
         pending={pendingUntil !== undefined}
         actions={actions}
+        houseSrc={`/report/${saved.id}/casa.png?v=${HOUSE_VERSION}`}
       />
       {pendingUntil ? <RefreshWhilePending until={pendingUntil.toISOString()} /> : <ArrivalWave />}
     </>
