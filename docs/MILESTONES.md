@@ -279,9 +279,9 @@ Decisioni:
 - Test unitari su tre risposte vere, campi mancanti o ostili, privacy dei domini, punteggi identici con e senza visitatori; e2e su elenco, tastiera, axe e 320 px. *Fatto.*
 
 **Seconda parte: la casa**
-- Casa ferma come immagine leggera, visibile anche senza JavaScript; poi il replay su `<canvas>` con pulsante, pausa e cursore del tempo. Scegliere una figura apre la sua scheda.
-- `docs/DESIGN.md`: la pixel art, la sua palette (fuori da Carbone, solo dentro il disegno e senza significato di esito) e l'eccezione sul movimento.
-- Replay fluido con la CPU rallentata 4×.
+- Casa ferma come immagine del server (`/report/[id]/casa.png`), visibile anche senza JavaScript; replay su `<canvas>` con pulsante, pausa e cursore del tempo; toccare una figura dice chi è e apre la sua scheda. *Fatto.*
+- Bagaglio secondo il peso, zoom sulle stanze, casa nell'anteprima del link del report (decisi il 2026-12-22). *Fatto.*
+- `docs/DESIGN.md`: la pixel art, la sua palette e l'eccezione sul movimento. *Fatto.*
 
 **Verifiche del 2026-12-22 sulla prima parte (branch `m9`):** su una copia del repository in Linux, lint e typecheck puliti; Vitest 720 su 720, database compreso; build riuscita; e2e 45 su 45 con Chrome 159.
 
@@ -289,6 +289,13 @@ Decisioni:
 - una scansione nuova in produzione mostra "Chi entra", e una di YuSure dice che non entra nessuno;
 - YuSure analizzato con YuSure non perde punti in Performance;
 - su cinque siti veri l'elenco confrontato con la scheda Rete del browser, con le differenze spiegate.
+
+**Verifiche del 2026-12-22 sulla seconda parte (branch `m9-casa`):** lint e typecheck puliti; Vitest 736 su 736, database compreso; build riuscita; e2e 48 su 48 con Chrome 159. Provata con i 16 servizi veri di `www.ansa.it`: immagine di 14 kB; replay con la CPU rallentata 4× a circa 22 ms per fotogramma.
+
+**Da verificare dopo il merge della seconda parte:**
+- in produzione `casa.png` arriva dalla cache di Vercel alla seconda richiesta;
+- il link di un report nuovo su WhatsApp e LinkedIn mostra la sua casa;
+- replay e zoom su un telefono vero.
 
 ## Dopo la v1
 

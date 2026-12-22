@@ -14,6 +14,7 @@
   --carbon-300: #a8aaae;
   --carbon-100: #e8e8e6;
   --violet-950: #120f1f;
+  --violet-600: #6f66a8;
   --violet-900: #2b2148;
   --violet-400: #9d8ff0;
   --violet-350: #b0a5f4;
@@ -68,6 +69,7 @@
 @theme static {
   --color-dot: var(--carbon-850);
   --color-dot-lit: var(--violet-900);
+  --color-pixel-frame: var(--violet-600);
   /* Only in the side margins, never under text: see brightnessAt in src/lib/dot-field.ts. */
   --color-dot-bright: var(--carbon-100);
   --color-dot-lit-bright: var(--violet-400);
@@ -121,6 +123,21 @@
 
   .pulse-slow {
     animation: pulse-slow 2.4s var(--ease-state) infinite;
+  }
+
+  /* A window of a 16-bit game around the house (docs/DESIGN.md, "La casa"): square steps for corners. */
+  .pixel-frame {
+    --step: 0.25rem;
+    margin: var(--step);
+    box-shadow:
+      0 calc(-1 * var(--step)) var(--color-pixel-frame),
+      0 var(--step) var(--color-pixel-frame),
+      calc(-1 * var(--step)) 0 var(--color-pixel-frame),
+      var(--step) 0 var(--color-pixel-frame);
+  }
+
+  .pixelated {
+    image-rendering: pixelated;
   }
 
   /* The pause button of the waiting panel (WCAG 2.2.2). */

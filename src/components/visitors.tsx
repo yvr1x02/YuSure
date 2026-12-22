@@ -1,5 +1,8 @@
-import { ERROR_MESSAGES, fillText, OUTCOME_LABELS, VISITOR_FAMILIES, VISITOR_TEXTS, type ReasonCode } from "@/lib/checks/catalog";
+import { ERROR_MESSAGES, fillText, OUTCOME_LABELS, VISITOR_FAMILIES, VISITOR_TEXTS, type ReasonCode, type VisitorFamily } from "@/lib/checks/catalog";
+import { VisitorsHouse, type Families } from "@/components/visitors-house";
 import { describeVisitor, MAX_VISITORS, type Visitor } from "@/lib/checks/visitors";
+import { person, STANDING } from "@/lib/house/people";
+import { toDataUri } from "@/lib/house/png";
 
 const decimal = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const seconds = (ms: number) => `${decimal.format(ms / 1000)} s`;
@@ -9,7 +12,18 @@ const weight = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round
  * "Chi entra" (M9): the services of other companies the page called, in order of arrival.
  * No chapter number: those belong to the sections with a score.
  */
-export function Visitors({ visitors, pending, failure }: { visitors?: Visitor[]; pending: boolean; failure?: ReasonCode }) {
+export function Visitors({
+  visitors,
+  pending,
+  failure,
+  houseSrc,
+}: {
+  visitors?: Visitor[];
+  pending: boolean;
+  failure?: ReasonCode;
+  /** The picture of the house, made for this report (casa.png). */
+  houseSrc?: string;
+}) {
   if (!visitors && !pending && !failure) return null;
   return (
     <section aria-labelledby="section-visitors" className="flex scroll-mt-6 flex-col gap-3 pt-6">
@@ -18,7 +32,7 @@ export function Visitors({ visitors, pending, failure }: { visitors?: Visitor[];
       </h2>
       <p className="max-w-text text-ink-muted">{VISITOR_TEXTS.intro}</p>
       {visitors ? (
-        <VisitorList visitors={visitors} />
+        <VisitorList visitors={visitors} houseSrc={houseSrc} />
       ) : pending ? (
         <p>{VISITOR_TEXTS.pending}</p>
       ) : (
@@ -31,17 +45,37 @@ export function Visitors({ visitors, pending, failure }: { visitors?: Visitor[];
   );
 }
 
-function VisitorList({ visitors }: { visitors: Visitor[] }) {
+/** How many came in, in words: also in the preview of the report's link. */
+export function countText(length: number): string {
+  if (length === 0) return VISITOR_TEXTS.nobody;
+  const text = length === 1 ? VISITOR_TEXTS.countOne : length === MAX_VISITORS ? VISITOR_TEXTS.countCapped : VISITOR_TEXTS.count;
+  return fillText(text, { count: String(length) });
+}
+
+function VisitorList({ visitors, houseSrc }: { visitors: Visitor[]; houseSrc?: string }) {
   const { length } = visitors;
-  const count = length === 1 ? VISITOR_TEXTS.countOne : length === MAX_VISITORS ? VISITOR_TEXTS.countCapped : VISITOR_TEXTS.count;
+  const described = visitors.map((visitor) => ({ visitor, ...describeVisitor(visitor) }));
+  const families: Families = Object.fromEntries(
+    described.map(({ family }) => {
+      const { label, does } = VISITOR_FAMILIES[family];
+      return [family, { label, does, portrait: toDataUri(person(family, STANDING).pixels) }];
+    }),
+  );
   return (
     <>
-      <p className="max-w-text font-medium">{length === 0 ? VISITOR_TEXTS.nobody : fillText(count, { count: String(length) })}</p>
+      <p className="max-w-text font-medium">{countText(length)}</p>
       {visitors.some(({ arrival }) => arrival === null) && <p className="max-w-text text-ink-muted">{VISITOR_TEXTS.noTimes}</p>}
+      {houseSrc && (
+        <VisitorsHouse
+          src={houseSrc}
+          guests={described.map(({ visitor: { arrival, bytes }, label, family }) => ({ label, family, arrival, bytes }))}
+          families={families}
+        />
+      )}
       {length > 0 && (
         <ol className="mt-2 flex flex-col border-b border-edge-subtle">
-          {visitors.map((visitor, index) => (
-            <VisitorItem key={`${index}-${visitor.name}`} visitor={visitor} position={index + 1} />
+          {described.map(({ visitor, label, family }, index) => (
+            <VisitorItem key={`${index}-${visitor.name}`} visitor={visitor} label={label} family={family} portrait={families[family]!.portrait} position={index + 1} />
           ))}
         </ol>
       )}
@@ -60,16 +94,29 @@ function VisitorList({ visitors }: { visitors: Visitor[] }) {
 }
 
 /** One line per service; its card opens in a native disclosure, so it works without JavaScript. */
-function VisitorItem({ visitor, position }: { visitor: Visitor; position: number }) {
-  const { label, family } = describeVisitor(visitor);
+function VisitorItem({
+  visitor,
+  label,
+  family,
+  portrait,
+  position,
+}: {
+  visitor: Visitor;
+  label: string;
+  family: VisitorFamily;
+  portrait: string;
+  position: number;
+}) {
   const texts = VISITOR_FAMILIES[family];
   return (
-    <li className="border-t border-edge-subtle">
+    <li id={`visitor-${position}`} className="scroll-mt-6 border-t border-edge-subtle">
       <details className="group">
-        <summary className="grid cursor-pointer grid-cols-[1.75rem_minmax(0,1fr)_auto_auto] items-baseline gap-x-3 rounded-md py-3 transition-colors hover:bg-surface-raised">
+        <summary className="grid cursor-pointer grid-cols-[1.75rem_1.5rem_minmax(0,1fr)_auto_auto] items-center gap-x-3 rounded-md py-2 transition-colors hover:bg-surface-raised">
           <span aria-hidden="true" className="text-right text-ink-subtle tabular-nums">
             {position}
           </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={portrait} alt="" className="pixelated h-8 w-6 object-contain" />
           <span className="flex flex-wrap items-baseline gap-x-3">
             <span className="font-medium wrap-anywhere">{label}</span>
             <span className="text-sm text-ink-muted">{texts.label}</span>
@@ -80,11 +127,11 @@ function VisitorItem({ visitor, position }: { visitor: Visitor; position: number
               {seconds(visitor.arrival)}
             </span>
           )}
-          <span aria-hidden="true" className="col-start-4 pr-2 text-ink-subtle transition-transform group-open:rotate-90">
+          <span aria-hidden="true" className="col-start-5 pr-2 text-ink-subtle transition-transform group-open:rotate-90">
             ›
           </span>
         </summary>
-        <div className="flex max-w-text flex-col gap-2 pt-2 pr-2 pb-5 pl-10">
+        <div className="flex max-w-text flex-col gap-2 pt-2 pr-2 pb-5 pl-19">
           <p>{texts.does}</p>
           <p className="text-ink-muted">{VISITOR_TEXTS.receives}</p>
           <p>

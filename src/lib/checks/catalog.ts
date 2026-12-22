@@ -1160,7 +1160,7 @@ export const VISITOR_TEXTS = {
   intro: "I servizi di altre aziende che si collegano quando qualcuno apre la pagina. È un'informazione, non un voto: non cambia il punteggio.",
   countOne: "1 servizio di un'altra azienda, prima di qualsiasi clic.",
   count: "{count} servizi di altre aziende, prima di qualsiasi clic.",
-  countCapped: "Almeno {count} servizi di altre aziende, prima di qualsiasi clic. Qui ci sono i primi {count}.",
+  countCapped: "Almeno {count} servizi di altre aziende, prima di qualsiasi clic.",
   nobody: "Nessun servizio di altre aziende: la pagina ha usato solo file del suo dominio.",
   noTimes: "Questa volta Google non ha dato tutti gli orari: l'ordine di arrivo può essere incompleto.",
   pending: "Google sta aprendo la pagina: tra poco si vede chi arriva.",
@@ -1176,6 +1176,26 @@ export const VISITOR_TEXTS = {
     "Gli orari sono quelli di quella prova: su un telefono vero cambiano.",
     "L'elenco non dice quali cookie usa ogni servizio, né se il sito rispetta le regole sulla privacy.",
   ],
+};
+
+/** The house of "Chi entra" (docs/DESIGN.md, "La casa"). */
+export const HOUSE_TEXTS = {
+  alt: "Una casetta in pixel art con {count} personaggi, uno per ogni servizio dell'elenco qui sotto.",
+  altOne: "Una casetta in pixel art con un personaggio: il servizio dell'elenco qui sotto.",
+  altEmpty: "Una casetta in pixel art senza ospiti, con un gatto sul tappeto.",
+  hint: "Il sito è la casa, i servizi sono gli ospiti. Tocca un personaggio per sapere chi è.",
+  luggage: "Il bagaglio dice quanto hanno scaricato: valigia da 50 kB, baule da 300 kB, carrello da 1 MB.",
+  full: "In casa non c'è posto per tutti: gli altri {count} sono solo nell'elenco.",
+  play: "Guarda gli arrivi",
+  replay: "Rivedi gli arrivi",
+  pause: "Metti in pausa",
+  resume: "Riprendi",
+  time: "Momento del caricamento",
+  zoom: "Ingrandisci",
+  whole: "Tutta la casa",
+  rooms: { kitchen: "Cucina", study: "Studio", living: "Salotto", hall: "Ingresso" },
+  card: "Apri la scheda",
+  previewTitle: "Chi entra in",
 };
 
 export function fillText(text: string, values: Record<string, string> = {}): string {

@@ -48,6 +48,63 @@ test("Chi entra lists the services in order and opens a card from the keyboard",
   await expect(card.getByText("cdn.iubenda.com")).toBeVisible();
 });
 
+test("the house opens still, replays on request and enlarges a room", async ({ page }) => {
+  await page.goto(`/report/${FRESH_REPORT_ID}`);
+  const section = page.getByRole("region", { name: "Chi entra" });
+  const picture = section.getByRole("img", { name: /casetta in pixel art con 3 personaggi/ });
+  await picture.scrollIntoViewIfNeeded();
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(368);
+
+  // Nothing moves until asked (WCAG 2.2.2).
+  const time = section.getByRole("slider", { name: "Momento del caricamento" });
+  const end = await time.inputValue();
+  await section.getByRole("button", { name: "Guarda gli arrivi" }).click();
+  await expect.poll(async () => Number(await time.inputValue())).toBeGreaterThan(200);
+  await section.getByRole("button", { name: "Metti in pausa" }).click();
+  await expect(section.getByRole("button", { name: "Riprendi" })).toBeVisible();
+  const paused = await time.inputValue();
+  expect(Number(paused)).toBeLessThan(Number(end));
+  await page.waitForTimeout(200);
+  expect(await time.inputValue()).toBe(paused);
+
+  const kitchen = section.getByRole("button", { name: "Cucina" });
+  await kitchen.click();
+  await expect(kitchen).toHaveAttribute("aria-pressed", "true");
+  await section.getByRole("button", { name: "Tutta la casa" }).click();
+  await expect(kitchen).toHaveAttribute("aria-pressed", "false");
+});
+
+test("picking a figure in the house says who it is and opens its card", async ({ page }) => {
+  await page.goto(`/report/${FRESH_REPORT_ID}`);
+  const section = page.getByRole("region", { name: "Chi entra" });
+  const picture = section.getByRole("img", { name: /casetta/ });
+  await picture.scrollIntoViewIfNeeded();
+  const box = (await picture.boundingBox())!;
+  // The first place in the kitchen (layout.ts): Google Fonts.
+  await page.mouse.click(box.x + (125 / 368) * box.width, box.y + (112 / 250) * box.height);
+  const link = section.getByRole("link", { name: "Apri la scheda" });
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(section.getByText("fonts.gstatic.com")).toBeVisible();
+});
+
+test("the house and the link preview are images; without the data the house is not there", async ({ page, request }) => {
+  const house = await request.get(`/report/${FRESH_REPORT_ID}/casa.png`);
+  expect(house.status()).toBe(200);
+  expect(house.headers()).toMatchObject({ "content-type": "image/png", "x-robots-tag": "noindex" });
+  expect(house.headers()["cache-control"]).toContain("immutable");
+  for (const id of [OLD_REPORT_ID, PENDING_REPORT_ID, "sconosciuto"]) expect((await request.get(`/report/${id}/casa.png`)).status()).toBe(404);
+
+  await page.goto(`/report/${FRESH_REPORT_ID}`);
+  const preview = await page.locator('meta[property="og:image"]').first().getAttribute("content");
+  expect(preview).toContain(`/report/${FRESH_REPORT_ID}/opengraph-image`);
+  for (const id of [FRESH_REPORT_ID, OLD_REPORT_ID]) {
+    const image = await request.get(new URL(preview!).pathname.replace(FRESH_REPORT_ID, id));
+    expect(image.status()).toBe(200);
+    expect(image.headers()["content-type"]).toBe("image/png");
+  }
+});
+
 test("a report of an older catalog says so and shows only what it has", async ({ page }) => {
   await page.goto(`/report/${OLD_REPORT_ID}`);
   await expect(page.getByText("versione precedente dei controlli")).toBeVisible();

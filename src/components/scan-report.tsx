@@ -64,6 +64,7 @@ export function ScanReport({
   pagespeed,
   pending = false,
   actions,
+  houseSrc,
 }: {
   report: Report;
   scores: Scores;
@@ -74,6 +75,8 @@ export function ScanReport({
   /** PageSpeed has not answered yet: its part shows a waiting message (ADR-0003). */
   pending?: boolean;
   actions?: ReactNode;
+  /** The picture of "Chi entra" for this report. */
+  houseSrc?: string;
 }) {
   const url = new URL(report.url);
   // Weights add up to 100 inside each section: across sections, the section's own weight counts too.
@@ -137,6 +140,7 @@ export function ScanReport({
       <Visitors
         visitors={pagespeed?.visitors}
         pending={pending}
+        houseSrc={houseSrc}
         // PageSpeed failed: said openly, an empty section would read as good news. Older reports have no section.
         failure={pagespeed?.performance === null ? report.results.find((r) => r.id === "lcp")?.reason : undefined}
       />

@@ -35,6 +35,7 @@ Palette **Carbone** (decisa il 2026-11-30, M6), nata dalla proposta "Inchiostri"
 | `violet-400` / `violet-350` | `#9d8ff0` / `#b0a5f4` | fondo dei pulsanti, hover |
 | `violet-950` | `#120f1f` | testo sui pulsanti |
 | `violet-900` | `#2b2148` | punti accesi dello sfondo |
+| `violet-600` | `#6f66a8` | cornice della casa, solo decorativa (M9) |
 
 ### Colori di stato
 
@@ -153,3 +154,15 @@ Vincoli:
 - **Movimento ridotto.** Con `prefers-reduced-motion` le righe e i fotogrammi compaiono già tutti, lo scheletro è fermo e i secondi si aggiornano senza animazione.
 - **Contrasto.** Lo scheletro usa solo i token di Carbone, con testo che rispetta le soglie della tabella dei contrasti.
 - **Prestazioni.** Le animazioni usano solo `opacity` e `transform`; si misurano con la CPU rallentata 4× negli strumenti del browser, senza perdere fotogrammi evidenti.
+
+### La casa (decisa il 2026-12-22, M9)
+
+L'illustrazione di "Chi entra": il sito è una casetta di notte, i servizi di altre aziende sono gli ospiti. È l'unico disegno in **pixel art** di YuSure.
+
+- **Racconta solo dati veri.** Chi c'è, in che ordine è arrivato, di quale famiglia è (vestiti, oggetto e stanza) e quanto ha scaricato (niente bagaglio, valigia da 50 kB, baule da 300 kB, carrello da 1 MB). Niente che somigli a un voto: la casa è uguale per tutti i siti, senza pioggia o crepe per chi va male.
+- **Palette propria,** fuori da Carbone, solo dentro il disegno. Nessun colore del disegno indica un esito. La cornice a gradini usa `violet-600`.
+- **L'elenco è il contenuto.** La casa ha una descrizione breve; tutto quello che mostra si legge anche nell'elenco e nelle schede. Il tocco sul disegno è una scorciatoia: per le stanze ci sono i pulsanti, per gli ospiti le righe dell'elenco.
+- **Dimensioni.** 368 × 250 pixel, mostrati a 2× esatti nella colonna del report. Sul telefono i numeri sono piccoli: per questo ogni stanza si ingrandisce al doppio.
+- **Eccezione sul movimento.** Qui, e solo qui, le figure camminano. Il replay parte solo con il pulsante e si mette in pausa (WCAG 2.2.2). Con movimento ridotto gli ospiti compaiono al loro posto e lo zoom dura al massimo 200ms, come il resto.
+- **Prestazioni.** La casa ferma è un PNG di circa 14 kB fatto dal server, caricato quando sta per entrare nello schermo. Il codice che disegna arriva solo quando qualcuno chiede il replay o sceglie un ospite.
+- **Un solo disegno.** `src/lib/house/` lo usano il server, il browser e l'anteprima del link. Se cambia, si alza `HOUSE_VERSION`, perché i browser tengono l'immagine per un anno.
